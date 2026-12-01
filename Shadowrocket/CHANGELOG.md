@@ -1,5 +1,12 @@
 # Shadowrocket 更新日志
 
+## 2026-12-01 19:50 UTC+8 · cy.conf v6.16
+
+- `[General]` 新增 `allow-dns-all = false` 与 `allow-dns-svcb = false`，本地立即空响应 iOS 并发的 `HTTPS`（Type 65）/ `SVCB` DNS 查询，消除首包跨国 DoH 等待与无效 QUIC 抢跑回退；新增 `close-if-proxy-chain-missing = true` 防止前置跳板缺失时住宅代理直连暴露本机 IP。
+- 底部 Loyalsoldier 规则集由 `RULE-SET` 升级为纯域名哈希查找的 `DOMAIN-SET`（`icloud.txt`、`apple.txt`、`proxy.txt`、`direct.txt`，总文本体积缩减约 48%），移除重复的 `private.txt` 与 `google.txt`，并在 `direct.txt` 之后、`GEOIP,CN,DIRECT` 之前新增 `tld-not-cn.txt`，使未收录的非中国顶级域直接走代理远端解析，不再触发 `GEOIP,CN` 阻塞式跨国 DoH 查询。
+- 外网网页广泛内嵌的 `recaptcha.net`、`intercom.io`、`intercomcdn.com` 从 `🏠 Residential` 移回高速主代理 `PROXY`（Claude 专用的 `api-iam.intercom.io` 与 `nexus-websocket-a.intercom.io` 仍在上方精确走 `🤖 AI`）。
+- 本地前置直连（`0.2` 节）与 `[Host]` 系统 DNS 同步补齐抖音/字节、京东、B站、小红书、美团、拼多多、百度、网易、知乎、微博、高德、携程及阿里/腾讯公共 CDN 等高频非 `.cn` 域名；保留 `[MITM]` 段供 iRingo 模块使用。
+
 ## 2026-11-26 13:23 UTC+8 · cy.conf v6.15
 
 - 恢复六组布局，在 `🏠 Residential` 直接选具体节点，去掉 v6.14 的 VPS 与静态 IP 子组。新增 `^Novix-` 匹配，兼容新版 Novix 节点名，并沿用旧名、`🏠` 前缀和家宽筛选。
