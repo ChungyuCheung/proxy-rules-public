@@ -1,5 +1,9 @@
 # mihomo 更新日志
 
+## 2026-11-27 11:40 UTC+8 · tun-metacubex-v3.js v3.3.3
+
+- 新增 `TUN_ROUTE_EXCLUDE_CIDRS`（`192.168.137.0/24`）：在 `config.tun["route-exclude-address"]` 中自动合并排除 Windows 移动热点（ICS）固定网段（同时保留客户端原有的排除网段配置），并在 `config.rules` 显式补充 `IP-CIDR,192.168.137.0/24,DIRECT,no-resolve`，避免开启 TUN `strict-route` 时拦截热点客户端 DHCP 获取 IP 及局域网通信。
+
 ## 2026-11-25 13:47 UTC+8 · tun-metacubex-v3.js v3.3.2
 
 - 新增 `PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES`：拒绝 `language_server.exe`、`agy.exe` 访问 `play.googleapis.com`，置于 Anthropic IPv6 拒绝规则之后、`googleQuicRule()` 与进程分流规则之前。

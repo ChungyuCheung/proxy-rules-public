@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v3.js v3.3.2 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
-// 最后更新：2026-11-25 13:47 UTC+8
+// ===== mihomo/tun-metacubex-v3.js v3.3.3 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
+// 最后更新：2026-11-27 11:40 UTC+8
 // 第三代（V3）：在第二代（VPS_URLS 数组）基础上，融合静态住宅 / ISP 代理链式转发方案（支持 Oxylabs / Webshare 等任意 HTTP/SOCKS5 代理服务）。
 // 核心解决痛点：当自建 VPS 故障、失联或流量耗尽时，业务组（AI / Foxmail / Google / Residential）仍可通过
 //   「本机 → 🔗 Relay（自动选最低延迟 ≤1x 节点，超时自动切换）→ 静态住宅 / ISP 代理 → 目标站点」正常访问，且目标站点看到的住宅落地 IP 恒定不变。
@@ -66,6 +66,11 @@ const MRS_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/met
 
 const NODE_FILTER =
     "(?i)(到期|剩余|过期|有效期|官网|官方|订阅|套餐|重置|流量|距离|网址|客服|expire|traffic|reset)"
+
+// Windows 移动热点默认网段（ICS 固定网关 192.168.137.1/24）：从 TUN 路由层排除，防止开启 strict-route 时拦截手机 DHCP 获取 IP 与热点通信
+const TUN_ROUTE_EXCLUDE_CIDRS = [
+    "192.168.137.0/24",
+]
 
 // ---- 自定义高优先级规则 ----
 const CUSTOM_RULES = [
@@ -403,6 +408,22 @@ function main(config) {
         config.tun = {}
     }
     config.tun['auto-detect-interface'] = true
+    const existingRouteExcludes = Array.isArray(config.tun['route-exclude-address'])
+        ? config.tun['route-exclude-address'].filter(x => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
+        : []
+    for (const cidr of TUN_ROUTE_EXCLUDE_CIDRS) {
+        if (!existingRouteExcludes.includes(cidr)) {
+            existingRouteExcludes.push(cidr)
+        }
+    }
+    config.tun['route-exclude-address'] = existingRouteExcludes
+    if (Array.isArray(config.tun['inet4-route-exclude-address']) && config.tun['inet4-route-exclude-address'].length > 0) {
+        for (const cidr of TUN_ROUTE_EXCLUDE_CIDRS) {
+            if (!config.tun['inet4-route-exclude-address'].includes(cidr)) {
+                config.tun['inet4-route-exclude-address'].push(cidr)
+            }
+        }
+    }
 
     // ---- 0. 多 IP 并发建连 + TCP 保活 ----
     config["tcp-concurrent"] = true
@@ -523,6 +544,7 @@ function main(config) {
         "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
         "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
         "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+        "IP-CIDR,192.168.137.0/24,DIRECT,no-resolve",
         "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
         "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
         "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
