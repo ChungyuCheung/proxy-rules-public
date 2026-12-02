@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v3.js v3.3.3 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
-// 最后更新：2026-11-27 11:40 UTC+8
+// ===== mihomo/tun-metacubex-v3.js v3.3.4 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
+// 最后更新：2026-12-02 14:05 UTC+8
 // 第三代（V3）：在第二代（VPS_URLS 数组）基础上，融合静态住宅 / ISP 代理链式转发方案（支持 Oxylabs / Webshare 等任意 HTTP/SOCKS5 代理服务）。
 // 核心解决痛点：当自建 VPS 故障、失联或流量耗尽时，业务组（AI / Foxmail / Google / Residential）仍可通过
 //   「本机 → 🔗 Relay（自动选最低延迟 ≤1x 节点，超时自动切换）→ 静态住宅 / ISP 代理 → 目标站点」正常访问，且目标站点看到的住宅落地 IP 恒定不变。
@@ -95,11 +95,32 @@ const MAIL_PROCESSES = ["Foxmail.exe"]
 const MAIL_EXACT_DOMAINS = ["imap.gmail.com", "smtp.gmail.com", "pop.gmail.com"]
 const MAIL_SUFFIX_DOMAINS = ["googlemail.com"]
 
-// AI 桌面与移动端独立进程：走 AI 组（不含通用浏览器/WebView/node）
+// AI 桌面与编程 Agent 独立进程：走 AI 组（不含通用浏览器/WebView/node 及依赖国内飞书的客户端）
 const AI_PROCESSES = [
     "ChatGPT.exe",
     "Claude.exe",
+    "claude.exe",
     "codex.exe",
+    "codex-command-runner.exe",
+    "T3 Code (Beta).exe",
+    "T3 Code.exe",
+    "星尘.exe",
+    "Cursor.exe",
+    "cursor-tunnel.exe",
+    "Devin.exe",
+    "devin.exe",
+    "Windsurf.exe",
+    "language_server_windows_x64.exe",
+    "OpenCode.exe",
+    "opencode-cli.exe",
+    "opencode.exe",
+    "Orca.exe",
+    "orca.exe",
+    "Paseo.exe",
+    "Hermes.exe",
+    "Mirasim.exe",
+    "Grok Bot.exe",
+    "Zed.exe",
     "com.anthropic.claude",
     "com.openai.chatgpt",
 ]
@@ -164,6 +185,19 @@ const AI_SUFFIX_DOMAINS = [
     "cursorapi.com",
     "windsurf.com",
     "codeium.com",
+    "devin.ai",
+    "devinenterprise.com",
+    "cognition.ai",
+    "t3.codes",
+    "t3.chat",
+    "opencode.ai",
+    "orca.dev",
+    "onorca.dev",
+    "stably.ai",
+    "paseo.sh",
+    "zed.dev",
+    "nousresearch.com",
+    "mirasim.ai",
     "perplexity.ai",
     "poe.com",
     "quora.com",
@@ -274,6 +308,10 @@ const GOOGLE_PROCESSES = [
     "Gemini.exe",
     "GeminiAppLauncher.exe",
     "GeminiCrashpadHandler.exe",
+    "Antigravity.exe",
+    "Antigravity IDE.exe",
+    "agy.exe",
+    "language_server.exe",
     "com.android.vending",
 ]
 // Gemini 移动端及共享登录/资源接口：在广告规则和宽泛 AI 分类之前匹配。

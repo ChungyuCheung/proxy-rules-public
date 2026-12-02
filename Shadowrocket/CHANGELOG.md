@@ -1,5 +1,9 @@
 # Shadowrocket 更新日志
 
+## 2026-12-02 14:05 UTC+8 · cy.conf v6.17
+
+- `🤖 AI` 域名区补齐编程与桌面 Agent 专属服务后缀（与 `mihomo/tun-metacubex-v3.js v3.3.4` 对齐）：新增 `t3.codes`、`t3.chat`、`devin.ai`、`devinenterprise.com`、`cognition.ai`、`opencode.ai`、`orca.dev`、`onorca.dev`、`stably.ai`、`paseo.sh`、`zed.dev`、`nousresearch.com`、`mirasim.ai`，支持手机端访问 T3 Code / Orca / Devin / OpenCode 等远程会话与鉴权时共用同一 AI 出口。
+
 ## 2026-12-01 19:50 UTC+8 · cy.conf v6.16
 
 - `[General]` 新增 `allow-dns-all = false` 与 `allow-dns-svcb = false`，本地立即空响应 iOS 并发的 `HTTPS`（Type 65）/ `SVCB` DNS 查询，消除首包跨国 DoH 等待与无效 QUIC 抢跑回退；新增 `close-if-proxy-chain-missing = true` 防止前置跳板缺失时住宅代理直连暴露本机 IP。

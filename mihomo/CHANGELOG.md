@@ -1,5 +1,11 @@
 # mihomo 更新日志
 
+## 2026-12-02 14:05 UTC+8 · tun-metacubex-v3.js v3.3.4
+
+- `AI_PROCESSES` 补齐桌面编程与 AI Agent 全套独立进程（方案 B 整应用同出口）：新增 `T3 Code (Beta).exe`、`T3 Code.exe`、`星尘.exe`、`claude.exe`、`codex-command-runner.exe`、`Cursor.exe`、`cursor-tunnel.exe`、`Devin.exe`、`devin.exe`、`Windsurf.exe`、`language_server_windows_x64.exe`、`OpenCode.exe`、`opencode-cli.exe`、`opencode.exe`、`Orca.exe`、`orca.exe`、`Paseo.exe`、`Hermes.exe`、`Mirasim.exe`、`Grok Bot.exe`、`Zed.exe`，统一走 `🤖 AI`（内网私网、公司域名与自建 VPS 直连仍优先；依赖飞书国内接口的 `Deva.exe` 保持不强制全局劫持）。
+- `GOOGLE_PROCESSES` 补齐 Google Antigravity 桌面与 CLI 进程：`Antigravity.exe`、`Antigravity IDE.exe`、`agy.exe`、`language_server.exe` 统一走 `🌐 Google`（默认跟随 `🤖 AI`），同时保留前置的 `play.googleapis.com` 进程拒绝规则。
+- `AI_SUFFIX_DOMAINS` 同步新增编程 Agent 专属服务域名后缀：`t3.codes`、`t3.chat`、`devin.ai`、`devinenterprise.com`、`cognition.ai`、`opencode.ai`、`orca.dev`、`onorca.dev`、`stably.ai`、`paseo.sh`、`zed.dev`、`nousresearch.com`、`mirasim.ai`（与 `Shadowrocket/cy.conf v6.17` 对齐）。
+
 ## 2026-11-27 11:40 UTC+8 · tun-metacubex-v3.js v3.3.3
 
 - 新增 `TUN_ROUTE_EXCLUDE_CIDRS`（`192.168.137.0/24`）：在 `config.tun["route-exclude-address"]` 中自动合并排除 Windows 移动热点（ICS）固定网段（同时保留客户端原有的排除网段配置），并在 `config.rules` 显式补充 `IP-CIDR,192.168.137.0/24,DIRECT,no-resolve`，避免开启 TUN `strict-route` 时拦截热点客户端 DHCP 获取 IP 及局域网通信。
