@@ -1,5 +1,12 @@
 # mihomo 更新日志
 
+## 2026-12-03 09:50 UTC+8 · tun-metacubex-v3.js v3.3.5
+
+- 一次性全量扩充主流编程 Agent、并行多 Agent 编排工作台、AI 原生 IDE 与桌面客户端规则至 `🤖 AI`（消除上游 `category-ai-!cn` 未收录盲区）：
+  - `AI_PROCESSES` 新增：`Alma.exe`、`alma-server.exe`、`alma.exe`、`Herdr.exe`、`herdr.exe`、`copilot.exe`、`Perplexity.exe`、`paseo.exe`、`Nimbalyst.exe`、`Crystal.exe`、`Superset.exe`、`Paradev.exe`、`Conductor.exe`、`Claudia.exe`、`Opcode.exe`、`Kiro.exe`、`PearAI.exe`、`Void.exe`、`Aide.exe`、`warp.exe`、`Warp.exe`、`GooseDesktop.exe`、`goose.exe`、`goosed.exe`、`amp.exe`、`droid.exe`、`kilo.exe`、`aider.exe`、`crush.exe`、`plandex.exe`、`codebuff.exe`、`ChatWise.exe`、`chatwise.exe`、`Chatbox.exe`（刻意排除 `magpie.exe`、`ollama.exe`、`LM Studio.exe`、`Code.exe`、`node.exe`、`lark-cli.exe` 以防更新包/本地大模型耗尽 VPS 流量或影响国内飞书直连）。
+  - `AI_EXACT_DOMAINS` 新增 Alma 官方 Worker 中继域名 `alma-relay.yetoneful.workers.dev`。
+  - `AI_SUFFIX_DOMAINS` 新增 70+ 个主流 Agent / AI IDE / 云沙盒 / MCP 与检索服务域名后缀（涵盖 `alma.now`、`herdr.dev`、`yansu.app`、`models.dev`、`nimbalyst.com`、`crystl.dev`、`vibekanban.com`、`superset.sh`、`paradev.io`、`conductor.build`、`agentsroom.dev`、`codeagentswarm.com`、`terragonlabs.com`、`kiro.dev`、`ampcode.com`、`sourcegraph.com`、`augmentcode.com`、`factory.ai`、`f7i.ai`、`cline.bot`、`roocode.com`、`kilo.ai`、`continue.dev`、`supermaven.com`、`tabnine.com`、`qodo.ai`、`codium.ai`、`blackbox.ai`、`warp.dev`、`pearai.app`、`trypear.ai`、`voideditor.com`、`aide.dev`、`trae.ai`、`codebuff.com`、`aider.chat`、`plandex.ai`、`openhands.dev`、`all-hands.dev`、`pieces.app`、`v0.dev`、`v0.app`、`bolt.new`、`lovable.dev`、`replit.com`、`replit.dev`、`manus.im`、`genspark.ai`、`smithery.ai`、`glama.ai`、`composio.dev`、`e2b.dev`、`daytona.io`、`browserbase.com`、`exa.ai`、`tavily.com`、`firecrawl.dev`、`chatwise.app`、`chatboxai.app`、`cherry-ai.com`、`lobehub.com`、`lobechat.com`、`typingmind.com`、`monica.im`、`msty.app`、`jan.ai`、`anythingllm.com`、`cerebras.ai`、`sambanova.ai`、`deepinfra.com`、`baseten.co`、`fal.ai`）。
+
 ## 2026-12-02 14:05 UTC+8 · tun-metacubex-v3.js v3.3.4
 
 - `AI_PROCESSES` 补齐桌面编程与 AI Agent 全套独立进程（方案 B 整应用同出口）：新增 `T3 Code (Beta).exe`、`T3 Code.exe`、`星尘.exe`、`claude.exe`、`codex-command-runner.exe`、`Cursor.exe`、`cursor-tunnel.exe`、`Devin.exe`、`devin.exe`、`Windsurf.exe`、`language_server_windows_x64.exe`、`OpenCode.exe`、`opencode-cli.exe`、`opencode.exe`、`Orca.exe`、`orca.exe`、`Paseo.exe`、`Hermes.exe`、`Mirasim.exe`、`Grok Bot.exe`、`Zed.exe`，统一走 `🤖 AI`（内网私网、公司域名与自建 VPS 直连仍优先；依赖飞书国内接口的 `Deva.exe` 保持不强制全局劫持）。

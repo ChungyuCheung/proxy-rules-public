@@ -1,5 +1,9 @@
 # Shadowrocket 更新日志
 
+## 2026-12-03 09:50 UTC+8 · cy.conf v6.18
+
+- 与 `mihomo/tun-metacubex-v3.js v3.3.5` 对齐，一次性全量补齐主流编程 Agent、并行多 Agent 工作台、AI IDE、云端全栈 Agent 及 MCP 沙盒服务域名至 `🤖 AI`：新增精确规则 `DOMAIN,alma-relay.yetoneful.workers.dev,🤖 AI`，以及 `alma.now`、`herdr.dev`、`yansu.app`、`models.dev`、`nimbalyst.com`、`crystl.dev`、`vibekanban.com`、`superset.sh`、`paradev.io`、`conductor.build`、`agentsroom.dev`、`codeagentswarm.com`、`terragonlabs.com`、`kiro.dev`、`ampcode.com`、`sourcegraph.com`、`augmentcode.com`、`factory.ai`、`f7i.ai`、`cline.bot`、`roocode.com`、`kilo.ai`、`continue.dev`、`supermaven.com`、`tabnine.com`、`qodo.ai`、`codium.ai`、`blackbox.ai`、`warp.dev`、`pearai.app`、`trypear.ai`、`voideditor.com`、`aide.dev`、`trae.ai`、`codebuff.com`、`aider.chat`、`plandex.ai`、`openhands.dev`、`all-hands.dev`、`pieces.app`、`v0.dev`、`v0.app`、`bolt.new`、`lovable.dev`、`replit.com`、`replit.dev`、`manus.im`、`genspark.ai`、`smithery.ai`、`glama.ai`、`composio.dev`、`e2b.dev`、`daytona.io`、`browserbase.com`、`exa.ai`、`tavily.com`、`firecrawl.dev`、`chatwise.app`、`chatboxai.app`、`cherry-ai.com`、`lobehub.com`、`lobechat.com`、`typingmind.com`、`monica.im`、`msty.app`、`jan.ai`、`anythingllm.com`、`cerebras.ai`、`sambanova.ai`、`deepinfra.com`、`baseten.co`、`fal.ai` 等域名后缀。
+
 ## 2026-12-02 14:05 UTC+8 · cy.conf v6.17
 
 - `🤖 AI` 域名区补齐编程与桌面 Agent 专属服务后缀（与 `mihomo/tun-metacubex-v3.js v3.3.4` 对齐）：新增 `t3.codes`、`t3.chat`、`devin.ai`、`devinenterprise.com`、`cognition.ai`、`opencode.ai`、`orca.dev`、`onorca.dev`、`stably.ai`、`paseo.sh`、`zed.dev`、`nousresearch.com`、`mirasim.ai`，支持手机端访问 T3 Code / Orca / Devin / OpenCode 等远程会话与鉴权时共用同一 AI 出口。
