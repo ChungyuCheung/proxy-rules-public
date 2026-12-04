@@ -4,7 +4,7 @@
 
 | 配置 | 适用客户端 | 版本 | 下载与更新日志 |
 | --- | --- | --- | --- |
-| mihomo V3 TUN | Bettbox、Clash Verge Rev、FlClash | **v3.3.5** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v3.js) · [更新日志](mihomo/CHANGELOG.md) |
+| mihomo V3 TUN | Bettbox、Clash Verge Rev、FlClash | **v3.3.6** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v3.js) · [更新日志](mihomo/CHANGELOG.md) |
 | Shadowrocket 完整版 | Shadowrocket（iOS） | **v6.18** | [下载配置](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/Shadowrocket/cy.conf) · [更新日志](Shadowrocket/CHANGELOG.md) |
 
 ## mihomo V3 TUN

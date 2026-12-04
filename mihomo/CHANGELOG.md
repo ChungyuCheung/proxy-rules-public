@@ -1,5 +1,12 @@
 # mihomo 更新日志
 
+## 2026-12-04 21:35 UTC+8 · tun-metacubex-v3.js v3.3.6
+
+- 修复 macOS Bettbox 开启 TUN 后因 `system` DNS 读空导致「获取不到 DNS IP / 直连断网」的问题，实现**家里 / 公司零手填全自动兼容**：
+  - 将 `dns.direct-nameserver` 及 `nameserver-policy` 中的中国公网域名（`rule-set:direct`、`+.cn`）与国内邮箱统一改为阿里 / 腾讯加密 DoH（`https://223.5.5.5/dns-query`、`https://1.12.12.12/dns-query`），不再依赖 `system` DNS，且清理 `main()` 遗留的 `geosite:cn` 键。
+  - 将 `dns.direct-nameserver-follow-policy` 设为 `true`，使 `COMPANY_DOMAINS` 与 `+.lan` / `+.local` / `+.home.arpa` / `+.internal` 继续通过 `nameserver-policy` 走 `system` 自动跟随当前网络（公司/家里免手填内网 DNS IP），其余国内直连全部走加密 DoH。
+  - 在 `config.tun` 未显式设置时自动补齐 `auto-route: true` 与 `dns-hijack: ["any:53", "tcp://any:53"]`（保留客户端已有自定义配置）。
+
 ## 2026-12-03 09:50 UTC+8 · tun-metacubex-v3.js v3.3.5
 
 - 一次性全量扩充主流编程 Agent、并行多 Agent 编排工作台、AI 原生 IDE 与桌面客户端规则至 `🤖 AI`（消除上游 `category-ai-!cn` 未收录盲区）：

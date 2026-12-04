@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v3.js v3.3.5 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
-// 最后更新：2026-12-03 09:50 UTC+8
+// ===== mihomo/tun-metacubex-v3.js v3.3.6 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理（mihomo 覆写脚本·第三代）=====
+// 最后更新：2026-12-04 21:35 UTC+8
 // 第三代（V3）：在第二代（VPS_URLS 数组）基础上，融合静态住宅 / ISP 代理链式转发方案（支持 Oxylabs / Webshare 等任意 HTTP/SOCKS5 代理服务）。
 // 核心解决痛点：当自建 VPS 故障、失联或流量耗尽时，业务组（AI / Foxmail / Google / Residential）仍可通过
 //   「本机 → 🔗 Relay（自动选最低延迟 ≤1x 节点，超时自动切换）→ 静态住宅 / ISP 代理 → 目标站点」正常访问，且目标站点看到的住宅落地 IP 恒定不变。
@@ -562,6 +562,12 @@ function main(config) {
         config.tun = {}
     }
     config.tun['auto-detect-interface'] = true
+    if (config.tun['auto-route'] === undefined) {
+        config.tun['auto-route'] = true
+    }
+    if (!Array.isArray(config.tun['dns-hijack']) || config.tun['dns-hijack'].length === 0) {
+        config.tun['dns-hijack'] = ['any:53', 'tcp://any:53']
+    }
     const existingRouteExcludes = Array.isArray(config.tun['route-exclude-address'])
         ? config.tun['route-exclude-address'].filter(x => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
         : []
@@ -783,10 +789,10 @@ function main(config) {
     dns["enhanced-mode"] = "fake-ip"
     dns["fake-ip-range"] = "198.18.0.1/16"
     dns.nameserver = ["https://8.8.8.8/dns-query#" + PROXY, "https://8.8.4.4/dns-query#" + PROXY]
-    dns["direct-nameserver"] = ["system"]
-    dns["direct-nameserver-follow-policy"] = false
+    dns["direct-nameserver"] = CY_NODE_DOH.slice()
+    dns["direct-nameserver-follow-policy"] = true
     dns["default-nameserver"] = ["223.5.5.5", "119.29.29.29"]
-    dns["proxy-server-nameserver"] = ["223.5.5.5", "119.29.29.29"]
+    dns["proxy-server-nameserver"] = CY_NODE_DOH.slice()
     dns["cache-algorithm"] = "arc"
     dns["use-system-hosts"] = true
 
@@ -803,8 +809,8 @@ function main(config) {
     const policy = {}
     const LAN_DNS = "system"
     for (const d of COMPANY_DOMAINS) policy["+." + d] = LAN_DNS
-    for (const item of ["+.lan", "+.local", "+.home.arpa", "+.cn"]) policy[item] = LAN_DNS
-    policy["geosite:cn"] = LAN_DNS
+    for (const item of ["+.lan", "+.local", "+.home.arpa"]) policy[item] = LAN_DNS
+    policy["+.cn"] = CY_NODE_DOH.slice()
     dns["nameserver-policy"] = policy
 
     config.dns = dns
@@ -945,9 +951,10 @@ function cyVpsSelectors(config) {
 //      RackNerd VPS（192.3.153.152）紧随其后同样直连，含 SSH(22)。
 //   2) WebRTC 防泄漏：STUN/TURN 端口（3478-3481、5349、19302-19309）先走代理，
 //      节点不支持 UDP 时立即 REJECT，绝不回落 DIRECT（防止暴露真实公网 IP）。
-//   3) DNS 防泄漏，统一规则：
-//      - 中国域名 + 公司/内网域名 + .lan/.local → system（当前网络的系统 DNS，公司/家里自动切换，不写死 IP）
-//      - 其余外网域名、以及 IP 规则需要的解析 → 外网加密 DoH（Google 8.8.8.8 / Cloudflare 1.1.1.1），经代理发出
+//   3) DNS 防泄漏与跨平台（Windows / macOS）TUN 兼容：
+//      - 国内公网域名与通用 direct-nameserver → 国内加密 DoH（阿里 223.5.5.5 / 腾讯 1.12.12.12，按 IP 写），彻底规避 macOS TUN 下 system DNS 读空问题
+//      - 公司/内网域名 + .lan/.local/.home.arpa/.internal → system（经 direct-nameserver-follow-policy: true 分流，家里/公司自动切换，无需手填 IP）
+//      - 其余外网域名 → 外网加密 DoH（Google 8.8.8.8 / Cloudflare 1.1.1.1），经代理发出
 //      - 不使用 fallback（避免回落到明文/国内 DNS），fake-ip 模式，关闭 IPv6 解析
 //      - 机场节点域名用加密 DoH（阿里 / 腾讯，按 IP 写），节点必须直连才能解析，所以不走代理
 //   4) 业务分组与住宅代理：由 cyVpsSelectors 重建为纯手选组；支持 VPS_URLS 与 IP_PROXIES 双轨并行。
@@ -1047,8 +1054,8 @@ function cyHarden20261103(config) {
     dns.nameserver = CY_FOREIGN_DOH.map((u) => u + tag)
     delete dns.fallback
     delete dns["fallback-filter"]
-    dns["direct-nameserver"] = ["system"]
-    dns["direct-nameserver-follow-policy"] = false
+    dns["direct-nameserver"] = CY_NODE_DOH.slice()
+    dns["direct-nameserver-follow-policy"] = true
     dns["default-nameserver"] = ["223.5.5.5", "119.29.29.29"] // 只用来解析 DoH 主机名；上面的 DoH 都按 IP 写，实际不会用到
     dns["proxy-server-nameserver"] = CY_NODE_DOH.slice()
     dns["use-system-hosts"] = true
@@ -1063,14 +1070,20 @@ function cyHarden20261103(config) {
         if (Array.isArray(list)) for (const d of list) intranet.push(String(d).trim().replace(/^\+?\.|^\*\./, "").toLowerCase())
     }
     const policy = Object.assign({}, dns["nameserver-policy"] || {})
+    // 公司与局域网域名保留 system，家里/公司自动切换，无需手填内网 DNS IP
     for (const d of intranet) if (d) policy["+." + d] = "system"
-    for (const d of ["+.lan", "+.local", "+.home.arpa", "+.internal", "+.cn"]) policy[d] = "system"
-    // 中国域名用 system：脚本有 cn 规则集就用规则集，否则用 geosite:cn
+    for (const d of ["+.lan", "+.local", "+.home.arpa", "+.internal"]) policy[d] = "system"
+    // 国内公网与国内邮箱统一走国内加密 DoH，避免 macOS TUN 下 system DNS 读空导致断网
+    policy["+.cn"] = CY_NODE_DOH.slice()
     const providers = config["rule-providers"] || {}
     const cnSet = ["cn", "direct", "CY-ChinaMax_Domain", "ChinaMax"].find((k) => providers[k] && providers[k].behavior !== "ipcidr")
-    if (cnSet) policy["rule-set:" + cnSet] = "system"
-    else policy["geosite:cn"] = "system"
-    for (const d of CY_CN_MAIL_DOMAINS) policy["+." + d] = "system"
+    if (cnSet) {
+        policy["rule-set:" + cnSet] = CY_NODE_DOH.slice()
+        delete policy["geosite:cn"]
+    } else {
+        policy["geosite:cn"] = CY_NODE_DOH.slice()
+    }
+    for (const d of CY_CN_MAIL_DOMAINS) policy["+." + d] = CY_NODE_DOH.slice()
     dns["nameserver-policy"] = policy
 
     const filter = Array.isArray(dns["fake-ip-filter"]) ? dns["fake-ip-filter"].slice() : []
