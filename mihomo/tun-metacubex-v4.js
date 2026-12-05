@@ -1,0 +1,1099 @@
+// ===== mihomo/tun-metacubex-v4.js v4.0.0 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-05 10:16 UTC+8
+// 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
+//   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
+//   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），运行 build-local-script.cmd / node build-local-script.mjs 自动生成 mihomo/tun-metacubex-v4.local.js 供 Windows / macOS 多端加载。
+// 核心解决痛点：当自建 VPS 故障、失联或流量耗尽时，业务组（AI / Foxmail / Google / Residential）仍可通过
+//   「本机 → 🔗 Relay（自动选最低延迟 ≤1x 节点，超时自动切换）→ 静态住宅 / ISP 代理 → 目标站点」正常访问，且目标站点看到的住宅落地 IP 恒定不变。
+// 链路说明：
+//   1) 机场中转链路：本机 → 🔗 Relay（url-test 自动测速容灾，支持 RELAY_URLS 跨机场订阅合并）→ 🏠 ISP-N → 目标服务
+//   2) 自建 VPS 链路：本机 → VPS_URLS 中的自建 VPS 节点 → 目标服务
+// 分组说明（共 6 个精简全英文策略组）：
+//   - ⚡ Proxy：日常上网主组（仅含当前订阅机场节点，隔离自建 VPS、RELAY_URLS 与 🏠 住宅节点）
+//   - 📧 Foxmail：邮件组（含链式住宅节点、自建 VPS 节点、🏠 Residential、⚡ Proxy）
+//   - 🤖 AI：AI 业务组（同上；补充 Claude/MCP 专属域名、Anthropic IPv4 段及移动端进程）
+//   - 🌐 Google：Google/YouTube/Gemini 组（默认跟随 🤖 AI，可切 🏠 Residential、各住宅/VPS 节点或 ⚡ Proxy）
+//   - 🏠 Residential：专为风控/支付/人机验证（Stripe、Cloudflare 验证、hCaptcha、reCAPTCHA、Persona、Sift、Intercom、IPInfo 等）设立的住宅落地组
+//   - 🔗 Relay：静态住宅 / ISP 代理的前置加密中转自动组（type: url-test，每 180 秒自动选当前订阅与 RELAY_URLS 中台/日/新/美/韩 ≤1 倍率最低延迟节点，超时自动切换）
+// 用法：Bettbox / Clash Verge Rev / FlClash 的「覆写/脚本」里用 raw 链接导入并挂到订阅；关闭「覆写 DNS」（FlClash 还要关「追加系统 DNS」）。需开启 TUN。
+// 隐私与同步安全：VPS_URLS、IP_PROXIES 与 RELAY_URLS 只在本机客户端脚本副本填写，仓库中保持为空 []（防同步到公开仓库泄露账密）。
+// 更新日志：CHANGELOG.md
+const PROXY = "⚡ Proxy"
+const MAIL = "📧 Foxmail"
+const AI = "🤖 AI"
+const GOOGLE = "🌐 Google"
+const RESIDENTIAL = "🏠 Residential"
+const RELAY = "🔗 Relay"
+
+// ==================== 仅在本机填写（切勿提交到仓库）====================
+// 1) 自建 VPS 订阅链接（Clash/mihomo 格式），逐行粘贴到下面数组，一行一条，行尾保留英文逗号。
+//    想要几台填几台（10 台也支持）；留空 [] 则不加载 VPS 订阅。
+const VPS_URLS = [
+    // "https://example.com/vps-first",
+    // "https://example.com/vps-second",
+]
+// 可选：当前订阅自带节点中额外匹配的名称（正则片段；VPS_URLS 订阅的节点不受名称筛选，全部显示）。
+const VPS_EXTRA_FILTER = ""
+
+// 2) 静态住宅 / ISP 代理清单（链式代理：经 🔗 Relay 机场节点前置中转，支持 Oxylabs / Webshare 等服务）
+//    支持格式（默认使用 HTTP CONNECT，比 SOCKS5 少 2 次跨国握手，冷建连延迟显著更低）：
+//      - "服务器:端口:用户名:密码"（自动命名为 "🏠 ISP-序号 (服务器)"，默认 http）
+//      - "自定义名称|服务器:端口:用户名:密码"（自定义节点名，自动补 🏠 前缀；注意自定义名中请勿再包含竖线 |）
+//      - 对象格式：{ name: "🏠 US Oxylabs", type: "http", server: "disp.oxylabs.io", port: 8001, username: "user-xxx", password: "xxx" }（如需 SOCKS5 可显式设 type: "socks5"）
+//    只在本机 Bettbox / Clash Verge Rev / FlClash 脚本副本里填写，切勿提交到仓库（会泄露代理账密）！
+const IP_PROXIES = [
+    // "US 美国 Oxylabs|disp.oxylabs.io:8001:user-your_name:your_pass",
+    // "198.51.100.10:6321:your_user:your_pass",
+]
+
+// 3) 跨机场前置中转订阅池（Clash/mihomo 格式，可选）：
+//    可填入多个主力/备用机场订阅链接，节点仅汇入 🔗 Relay 参与最低延迟自动选择与跨机场故障切换，
+//    不会混入日常主组 ⚡ Proxy 或业务组；留空 [] 则仅在当前激活订阅内自动选最低延迟节点。
+const RELAY_URLS = [
+    // "https://example.com/airport-backup-1",
+    // "https://example.com/airport-backup-2",
+]
+// 可选：额外排除不支持二次转发的个别中转节点名称（正则片段，用 | 分隔，如 "台湾C|日本C"；仓库保持为空 ""）。
+const RELAY_EXTRA_EXCLUDE = ""
+// =====================================================================
+
+// 🔗 Relay 前置中转节点筛选规则（筛选台/日/新/美/韩 ≤1 倍率优质专线节点，排除 >1 倍率、家宽、香港、IPv6、信息公告与 🏠 住宅节点自身）
+const RELAY_FILTER =
+    "(?i)(台湾|台灣|日本|新加坡|美国|美國|韩国|韓國|Taiwan|Japan|Singapore|United\\s*States|America|Korea|\\b(TW|JP|SG|US|USA|KR)\\b)"
+const RELAY_EXCLUDE =
+    "(?i)(^🏠|^🔗|家庭|家宽|家寬|住宅|Residential|Oxylabs|Webshare|NovixLink|RackNerd|倍率|(^|[^0-9.])(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)\\s*(x|倍)($|[^a-z0-9])|(^|[^a-z0-9]|ip)x\\s*(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)($|[^0-9])|IPv6|到期|剩余|剩餘|过期|有效期|官网|官網|官方|订阅|訂閱|套餐|重置|流量|距离|网址|客服|失联|故障|更新|提醒|公告|周期|测速|測速|延迟|延遲|无脑|無腦|香港|Hong\\s*Kong|\\bHK\\b|expire|traffic|remaining|reset)"
+
+const RULE_CDN = "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release"
+const MRS_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
+
+const NODE_FILTER =
+    "(?i)(到期|剩余|过期|有效期|官网|官方|订阅|套餐|重置|流量|距离|网址|客服|expire|traffic|reset)"
+
+// Windows 移动热点默认网段（ICS 固定网关 192.168.137.1/24）：从 TUN 路由层排除，防止开启 strict-route 时拦截手机 DHCP 获取 IP 与热点通信
+const TUN_ROUTE_EXCLUDE_CIDRS = [
+    "192.168.137.0/24",
+]
+
+// ---- 自定义高优先级规则 ----
+const CUSTOM_RULES = [
+    'DOMAIN-SUFFIX,brightdata.com,' + PROXY,
+    'DOMAIN-SUFFIX,oxylabs.io,' + PROXY,
+]
+
+// Anthropic IPv6 拒绝（防 IPv6 绕过 🏠 Residential 触发 Claude 风控封号）
+const ANTHROPIC_IPV6_REJECT_RULES = [
+    "IP-CIDR6,2607:6bc0::/48,REJECT,no-resolve",
+    "IP-CIDR6,2607:6bc0:11::/48,REJECT,no-resolve",
+]
+
+// play.googleapis.com：拒绝 language_server.exe / agy.exe 进程访问
+const PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES = [
+    "AND,((DOMAIN,play.googleapis.com),(PROCESS-NAME,language_server.exe)),REJECT",
+    "AND,((DOMAIN,play.googleapis.com),(PROCESS-NAME,agy.exe)),REJECT",
+]
+
+// Foxmail 进程与 Gmail 收发信服务器，固定走 MAIL 组
+const MAIL_PROCESSES = ["Foxmail.exe"]
+const MAIL_EXACT_DOMAINS = ["imap.gmail.com", "smtp.gmail.com", "pop.gmail.com"]
+const MAIL_SUFFIX_DOMAINS = ["googlemail.com"]
+
+// AI 桌面与编程 Agent 独立进程：走 AI 组（不含通用浏览器/VSCode/node、本地模型下载器 ollama/LM Studio 及高频自更新网关 magpie）
+const AI_PROCESSES = [
+    // 官方桌面客户端与核心 CLI
+    "ChatGPT.exe",
+    "Claude.exe",
+    "claude.exe",
+    "codex.exe",
+    "codex-command-runner.exe",
+    "copilot.exe",
+    "Grok Bot.exe",
+    "Perplexity.exe",
+    // 并行多 Agent 编排工作台与桌面 Agent 宿主
+    "Alma.exe",
+    "alma-server.exe",
+    "alma.exe",
+    "Herdr.exe",
+    "herdr.exe",
+    "T3 Code (Beta).exe",
+    "T3 Code.exe",
+    "星尘.exe",
+    "Orca.exe",
+    "orca.exe",
+    "Paseo.exe",
+    "paseo.exe",
+    "OpenCode.exe",
+    "opencode-cli.exe",
+    "opencode.exe",
+    "Nimbalyst.exe",
+    "Crystal.exe",
+    "Superset.exe",
+    "Paradev.exe",
+    "Conductor.exe",
+    "Claudia.exe",
+    "Opcode.exe",
+    "Hermes.exe",
+    "Mirasim.exe",
+    // AI 原生 IDE 与 Agentic 终端
+    "Cursor.exe",
+    "cursor-tunnel.exe",
+    "Devin.exe",
+    "devin.exe",
+    "Windsurf.exe",
+    "language_server_windows_x64.exe",
+    "Kiro.exe",
+    "Zed.exe",
+    "PearAI.exe",
+    "Void.exe",
+    "Aide.exe",
+    "warp.exe",
+    "Warp.exe",
+    // 独立 CLI 编程 Agent 与轻量 AI 客户端
+    "GooseDesktop.exe",
+    "goose.exe",
+    "goosed.exe",
+    "amp.exe",
+    "droid.exe",
+    "kilo.exe",
+    "aider.exe",
+    "crush.exe",
+    "plandex.exe",
+    "codebuff.exe",
+    "ChatWise.exe",
+    "chatwise.exe",
+    "Chatbox.exe",
+    // 移动端包名
+    "com.anthropic.claude",
+    "com.openai.chatgpt",
+]
+
+// 住宅落地组专属进程（Google 钱包风控）
+const RESIDENTIAL_PROCESSES = [
+    "com.google.android.apps.walletnfcrel",
+]
+
+// Claude 第三方入口精确匹配，优先于 Google 规则集和通用第三方分流。
+const CLAUDE_EXACT_DOMAINS = [
+    "api-iam.intercom.io",
+    "nexus-websocket-a.intercom.io",
+    "us5.datadoghq.com",
+    "us.sentry.io",
+    "siftscience.com",
+    "fcmtoken.googleapis.com",
+    "http-intake.logs.us5.datadoghq.com",
+]
+
+// 海外 AI 高频静态域名兜底（配合每日自动更新的 MetaCubeX category-ai-!cn.mrs 规则集，固定走 AI 组）
+const AI_EXACT_DOMAINS = [
+    "copilot.microsoft.com",
+    "copilot-proxy.githubusercontent.com",
+    "alma-relay.yetoneful.workers.dev",
+]
+
+const AI_SUFFIX_DOMAINS = [
+    "chatgpt.com",
+    "openai.com",
+    "openaiapi.com",
+    "oaiusercontent.com",
+    "oaistatic.com",
+    "sora.com",
+    "ai.com",
+    "chat.com",
+    "ant.dev",
+    "anthropic.com",
+    "anthropic.team",
+    "antspace.dev",
+    "chatbotclaude.com",
+    "clau.de",
+    "claude.ai",
+    "claude.app",
+    "claude.com",
+    "claude.dev",
+    "claude.new",
+    "claude.site",
+    "claudeacademy.com",
+    "claudemcpclient.com",
+    "claudemcpcontent.com",
+    "claudepages.dev",
+    "claudestudio.com",
+    "claudeusercontent.com",
+    "modelcontextprotocol.io",
+    "x.ai",
+    "grok.com",
+    "grok.x.com",
+    "copilot.cloud.microsoft",
+    "githubcopilot.com",
+    // 编程 Agent、多 Agent 编排工作台与 AI 原生 IDE
+    "alma.now",
+    "herdr.dev",
+    "yansu.app",
+    "t3.codes",
+    "t3.chat",
+    "orca.dev",
+    "onorca.dev",
+    "stably.ai",
+    "paseo.sh",
+    "opencode.ai",
+    "models.dev",
+    "nimbalyst.com",
+    "crystl.dev",
+    "vibekanban.com",
+    "superset.sh",
+    "paradev.io",
+    "conductor.build",
+    "agentsroom.dev",
+    "codeagentswarm.com",
+    "terragonlabs.com",
+    "cursor.com",
+    "cursor.sh",
+    "cursorapi.com",
+    "windsurf.com",
+    "codeium.com",
+    "devin.ai",
+    "devinenterprise.com",
+    "cognition.ai",
+    "kiro.dev",
+    "ampcode.com",
+    "sourcegraph.com",
+    "augmentcode.com",
+    "factory.ai",
+    "f7i.ai",
+    "cline.bot",
+    "roocode.com",
+    "kilo.ai",
+    "continue.dev",
+    "supermaven.com",
+    "tabnine.com",
+    "qodo.ai",
+    "codium.ai",
+    "blackbox.ai",
+    "zed.dev",
+    "warp.dev",
+    "pearai.app",
+    "trypear.ai",
+    "voideditor.com",
+    "aide.dev",
+    "trae.ai",
+    "codebuff.com",
+    "aider.chat",
+    "plandex.ai",
+    "openhands.dev",
+    "all-hands.dev",
+    "pieces.app",
+    // 云端全栈构建与通用自主 Agent
+    "v0.dev",
+    "v0.app",
+    "bolt.new",
+    "lovable.dev",
+    "replit.com",
+    "replit.dev",
+    "manus.im",
+    "genspark.ai",
+    // Agent MCP 枢纽、云沙盒与联网检索 API
+    "smithery.ai",
+    "glama.ai",
+    "composio.dev",
+    "e2b.dev",
+    "daytona.io",
+    "browserbase.com",
+    "exa.ai",
+    "tavily.com",
+    "firecrawl.dev",
+    // 桌面 AI 客户端与高速推理平台
+    "chatwise.app",
+    "chatboxai.app",
+    "cherry-ai.com",
+    "lobehub.com",
+    "lobechat.com",
+    "typingmind.com",
+    "monica.im",
+    "msty.app",
+    "jan.ai",
+    "anythingllm.com",
+    "cerebras.ai",
+    "sambanova.ai",
+    "deepinfra.com",
+    "baseten.co",
+    "fal.ai",
+    "nousresearch.com",
+    "mirasim.ai",
+    "perplexity.ai",
+    "poe.com",
+    "quora.com",
+    "huggingface.co",
+    "hf.co",
+    "hf.space",
+    "cdn-lfs.huggingface.co",
+    "openrouter.ai",
+    "mistral.ai",
+    "meta.ai",
+    "dify.ai",
+    "you.com",
+    "phind.com",
+    "character.ai",
+    "replicate.com",
+    "together.ai",
+    "cohere.com",
+    "groq.com",
+    "fireworks.ai",
+    "amber.de",
+    "ambersearch.de",
+    "exaone.ai",
+]
+
+// Anthropic IPv4 地址段，含官方公布的 153.61.224.0/22 入站地址。
+const AI_IP_CIDRS = [
+    "160.79.104.0/21",
+    "153.61.224.0/22",
+]
+
+// 风控、支付、人机验证、客服与指纹检测域名：统一走「🏠 Residential」（置于广告拦截 reject 之前，防止验证域名被拦截导致封号）
+const RESIDENTIAL_SUFFIX_DOMAINS = [
+    "stripe.com",
+    "stripe.network",
+    "stripecdn.com",
+    "withpersona.com",
+    "hcaptcha.com",
+    "challenges.cloudflare.com",
+    "recaptcha.net",
+    "siftscience.com",
+    "intercom.io",
+    "intercomcdn.com",
+    "webshare.io",
+    "ipinfo.io",
+]
+
+// 纯遥测/统计域名：被大量外网网站嵌入，走两跳住宅链会明显拖慢页面加载（v3.0.2 起改走主代理「⚡ Proxy」）。
+// 仍置于广告拦截 reject 之前，防止开启广告拦截后脚本被拦破坏页面。
+const TELEMETRY_SUFFIX_DOMAINS = [
+    "sentry.io",
+    "datadoghq.com",
+    "browser-intake-datadoghq.com",
+    "growthbook.io",
+    "usefathom.com",
+    "segment.io",
+]
+
+// 公司/内网域名: 一律直连
+const COMPANY_DOMAINS = [
+    "huinor.com",
+    "huitone.com",
+    "synology.me",
+    "kunyi-gzzc.com",
+    "kunyi-gz.com",
+    "kunqi-dev.com",
+    "kunqi-demo.com",
+    "kunqi-test.com",
+    "kunyi-pro",
+    "kunqi-gz",
+    "jiandui.online",
+    "ooioo.work",
+]
+
+const IP_CHECK_DOMAINS = [
+    'icanhazip.com',
+    'ippure.com',
+]
+
+const MICROSOFT_AUTH_DOMAINS = [
+    "login.live.com",
+    "account.live.com",
+    "login.microsoftonline.com",
+    "login.windows.net",
+    "sts.windows.net",
+    "clientconfig.passport.net",
+]
+
+const MICROSOFT_AUTH_SUFFIXES = [
+    "msauth.net",
+    "msftauth.net",
+    "msauthimages.net",
+    "msftauthimages.net",
+    "microsoftonline-p.com",
+]
+
+function toSuffixRules(list, policy) {
+    return list.map(d => `DOMAIN-SUFFIX,${d},${policy}`)
+}
+function toExactRules(list, policy) {
+    return list.map(d => `DOMAIN,${d},${policy}`)
+}
+
+const WEBRTC_STUN_TURN_PORTS =
+    'OR,((DST-PORT,3478-3481),(DST-PORT,5349),(DST-PORT,19302-19309))'
+
+// 同公司服务共用选择组；默认跟随 AI/VPS，可在客户端手选其他节点。
+const GOOGLE_PROCESSES = [
+    "Gemini.exe",
+    "GeminiAppLauncher.exe",
+    "GeminiCrashpadHandler.exe",
+    "Antigravity.exe",
+    "Antigravity IDE.exe",
+    "agy.exe",
+    "language_server.exe",
+    "com.android.vending",
+]
+// Gemini 移动端及共享登录/资源接口：在广告规则和宽泛 AI 分类之前匹配。
+const GOOGLE_AI_EXACT_DOMAINS = [
+    "assistant-s3-pa.googleapis.com",
+    "speechs3proto2-pa.googleapis.com",
+    "play.googleapis.com",
+    "www.googleapis.com",
+    "apis.google.com",
+    "ogs.google.com",
+    "myaccount.google.com",
+    "www.google.com",
+    "oauth2.googleapis.com",
+    "lh3.googleusercontent.com",
+    "www.gstatic.com",
+    "ssl.gstatic.com",
+    "accounts.gstatic.com",
+    "content-autofill.googleapis.com",
+    "accounts.google.com",
+    "ai.google.dev",
+    "alkalicore-pa.clients6.google.com",
+    "alkalimakersuite-pa.clients6.google.com",
+    "alkalimena-pa.clients6.google.com",
+    "webchannel-alkalimakersuite-pa.clients6.google.com",
+    "geminiweb-pa.clients.google.com",
+    "geminiweb-pa.clients6.google.com",
+    "appsgenaiserver-pa.clients.google.com",
+    "appsgenaiserver-pa.clients6.google.com",
+    "appsgenaiserver-pa.googleapis.com",
+    "cloudaicompanion.googleapis.com",
+    "cloudcode-pa.googleapis.com",
+    "daily-cloudcode-pa.googleapis.com",
+    "notebooklm-pa.googleapis.com",
+    "notebooklm.googleapis.com",
+    "antigravity-pa.googleapis.com",
+    "antigravity.googleapis.com",
+]
+const GOOGLE_AI_SUFFIX_DOMAINS = [
+    "bard.google.com",
+    "gemini.google.com",
+    "gemini.google",
+    "aistudio.google.com",
+    "makersuite.google.com",
+    "notebooklm.google.com",
+    "notebooklm.google",
+    "deepmind.google",
+    "deepmind.com",
+    "antigravity.google",
+    "antigravity-unleash.goog",
+    "generativelanguage.googleapis.com",
+    "proactivebackend-pa.googleapis.com",
+    "aisandbox-pa.googleapis.com",
+    "aida.googleapis.com",
+    "jules.google.com",
+    "labs.google.com",
+]
+const GOOGLE_SUFFIX_DOMAINS = [
+    "google.com",
+    "googleapis.com",
+    "gstatic.com",
+    "googleusercontent.com",
+    "ggpht.com",
+    "googlevideo.com",
+    "youtube.com",
+    "youtu.be",
+    "ytimg.com",
+    "youtube-nocookie.com",
+    "googleadservices.com",
+    "google.dev",
+    "gmail.com",
+    "gemini.google",
+    "notebooklm.google",
+    "deepmind.google",
+    "deepmind.com",
+    "antigravity.google",
+    "antigravity-unleash.goog",
+]
+
+function companyProxyGroups(vpsOn, otherProviders) {
+    return [
+        { name: GOOGLE, proxies: [AI, PROXY] },
+    ].map((group) => ({
+        ...group,
+        type: "select",
+        ...(vpsOn
+            ? { "include-all-proxies": true, ...(otherProviders.length ? { use: otherProviders } : {}) }
+            : { "include-all": true }),
+        "exclude-filter": NODE_FILTER,
+    }))
+}
+
+// 仅对常用 Google 域名的 UDP 443 回退 TCP；必须先于进程/域名代理规则。
+function googleQuicRule() {
+    const domains = GOOGLE_SUFFIX_DOMAINS.map((d) => `(DOMAIN-SUFFIX,${d})`).join(",")
+    return "AND,((NETWORK,udp),(DST-PORT,443),(OR,(" + domains + "))),REJECT"
+}
+
+// 从 AI 分类中先分出 Google，避免宽泛 AI 规则抢先匹配。
+function companyAiRules() {
+    return [
+        ...GOOGLE_AI_EXACT_DOMAINS.map((d) => "DOMAIN," + d + "," + GOOGLE),
+        ...GOOGLE_AI_SUFFIX_DOMAINS.map((d) => "DOMAIN-SUFFIX," + d + "," + GOOGLE),
+        "RULE-SET,google_ai," + GOOGLE,
+    ]
+}
+
+// 常见域名本地兜底；完整版仍在既有广告拦截之后匹配。
+function companyDomainRules() {
+    return [
+        ...GOOGLE_SUFFIX_DOMAINS.map((d) => "DOMAIN-SUFFIX," + d + "," + GOOGLE),
+    ]
+}
+
+function companyRemoteRules() {
+    return [
+        "RULE-SET,youtube," + GOOGLE,
+        "RULE-SET,google," + GOOGLE,
+    ]
+}
+
+function main(config) {
+    if (!config || typeof config !== 'object') config = {}
+    delete config['interface-name']
+    if (Array.isArray(config.proxies)) {
+        for (const proxy of config.proxies) {
+            if (proxy && typeof proxy === 'object') {
+                delete proxy['interface-name']
+            }
+        }
+    }
+    if (!config.tun || typeof config.tun !== 'object' || Array.isArray(config.tun)) {
+        config.tun = {}
+    }
+    config.tun['auto-detect-interface'] = true
+    if (config.tun['auto-route'] === undefined) {
+        config.tun['auto-route'] = true
+    }
+    if (!Array.isArray(config.tun['dns-hijack']) || config.tun['dns-hijack'].length === 0) {
+        config.tun['dns-hijack'] = ['any:53', 'tcp://any:53']
+    }
+    const existingRouteExcludes = Array.isArray(config.tun['route-exclude-address'])
+        ? config.tun['route-exclude-address'].filter(x => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
+        : []
+    for (const cidr of TUN_ROUTE_EXCLUDE_CIDRS) {
+        if (!existingRouteExcludes.includes(cidr)) {
+            existingRouteExcludes.push(cidr)
+        }
+    }
+    config.tun['route-exclude-address'] = existingRouteExcludes
+    if (Array.isArray(config.tun['inet4-route-exclude-address']) && config.tun['inet4-route-exclude-address'].length > 0) {
+        for (const cidr of TUN_ROUTE_EXCLUDE_CIDRS) {
+            if (!config.tun['inet4-route-exclude-address'].includes(cidr)) {
+                config.tun['inet4-route-exclude-address'].push(cidr)
+            }
+        }
+    }
+
+    // ---- 0. 多 IP 并发建连 + TCP 保活 ----
+    config["tcp-concurrent"] = true
+    config["keep-alive-interval"] = 15
+    config["keep-alive-idle"] = 15
+    config["disable-keep-alive"] = false
+    // PROCESS-NAME 规则依赖进程匹配
+    if (!config["find-process-mode"] || config["find-process-mode"] === "off") {
+        config["find-process-mode"] = "strict"
+    }
+
+    // ---- 1. 手动选择组 + Foxmail 组 + AI 组 + 跨机场 Relay 订阅池 ----
+    // 自建 VPS provider（my-vps-1…N）与跨机场中转 provider（my-relay-1…N），均仅在本机填写时创建并与日常主组隔离
+    const vpsUrls = Array.isArray(VPS_URLS) ? VPS_URLS.filter(u => typeof u === "string" && u.trim() !== "").map(u => u.trim()) : []
+    const vpsProviderNames = vpsUrls.map((_, i) => "my-vps-" + (i + 1))
+    const relayUrls = Array.isArray(RELAY_URLS) ? RELAY_URLS.filter(u => typeof u === "string" && u.trim() !== "").map(u => u.trim()) : []
+    const relayProviderNames = relayUrls.map((_, i) => "my-relay-" + (i + 1))
+    const customProvidersOn = vpsUrls.length > 0 || relayUrls.length > 0
+    if (customProvidersOn) {
+        if (!config["proxy-providers"] || typeof config["proxy-providers"] !== "object" || Array.isArray(config["proxy-providers"])) {
+            config["proxy-providers"] = {}
+        }
+        vpsUrls.forEach((url, i) => {
+            config["proxy-providers"][vpsProviderNames[i]] = {
+                type: "http",
+                url,
+                // 订阅经「⚡ Proxy」（机场节点）下载：国内直连海外 VPS 的明文 http 常被重置（EOF）
+                proxy: PROXY,
+                interval: 86400,
+                path: "./providers/" + vpsProviderNames[i] + ".yaml",
+                "health-check": {
+                    enable: true,
+                    url: "https://www.gstatic.com/generate_204",
+                    interval: 300,
+                },
+            }
+        })
+        relayUrls.forEach((url, i) => {
+            config["proxy-providers"][relayProviderNames[i]] = {
+                type: "http",
+                url,
+                proxy: PROXY,
+                interval: 86400,
+                path: "./providers/" + relayProviderNames[i] + ".yaml",
+                "health-check": {
+                    enable: true,
+                    url: "https://www.gstatic.com/generate_204",
+                    interval: 180,
+                },
+            }
+        })
+    }
+
+    const otherProviders = Object.keys(config["proxy-providers"] || {}).filter(
+        n => !vpsProviderNames.includes(n) && !relayProviderNames.includes(n)
+    )
+
+    config["proxy-groups"] = [
+        {
+            name: PROXY,
+            type: "select",
+            // 启用 my-vps / my-relay 时，主组不纳入这些专用 provider（订阅自带的 provider 仍保留）
+            ...(customProvidersOn
+                ? { "include-all-proxies": true, ...(otherProviders.length ? { use: otherProviders } : {}) }
+                : { "include-all": true }),
+            "exclude-filter": NODE_FILTER,
+        },
+        // 业务组在 cyVpsSelectors 中统一重建为纯手选 select 组（含链式静态住宅节点与 VPS 节点）
+        { name: MAIL, type: "select", proxies: [PROXY] },
+        { name: AI, type: "select", proxies: [PROXY] },
+        ...companyProxyGroups(customProvidersOn, otherProviders),
+    ]
+
+    // ---- 2. MetaCubeX meta-rules-dat (.mrs) 规则集 ----
+    // Loyalsoldier → MetaCubeX 对应关系与 Loyalsoldier README 中的 geosite/geoip 一致。
+    const mrs = (behavior, kind, name, key) => ({
+        type: "http",
+        behavior,
+        format: "mrs",
+        url: MRS_BASE + "/" + kind + "/" + name + ".mrs",
+        path: "./ruleset/meta/" + kind + "-" + key + ".mrs",
+        interval: 86400,
+        proxy: PROXY,
+    })
+
+    config["rule-providers"] = {
+        reject: mrs("domain", "geosite", "category-ads-all", "reject"),
+        icloud: mrs("domain", "geosite", "icloud@cn", "icloud"),
+        apple: mrs("domain", "geosite", "apple@cn", "apple"),
+        ai: mrs("domain", "geosite", "category-ai-!cn", "ai"),
+        google: mrs("domain", "geosite", "google", "company-google"),
+        google_ai: mrs("domain", "geosite", "google-deepmind", "company-google-deepmind"),
+        youtube: mrs("domain", "geosite", "youtube", "company-youtube"),
+        proxy: mrs("domain", "geosite", "geolocation-!cn", "proxy"),
+        direct: mrs("domain", "geosite", "cn", "direct"),
+        private: mrs("domain", "geosite", "private", "private"),
+        gfw: mrs("domain", "geosite", "gfw", "gfw"),
+        "tld-not-cn": mrs("domain", "geosite", "tld-!cn", "tld-not-cn"),
+        telegramcidr: mrs("ipcidr", "geoip", "telegram", "telegramcidr"),
+        cncidr: mrs("ipcidr", "geoip", "cn", "cncidr"),
+        lancidr: mrs("ipcidr", "geoip", "private", "lancidr"),
+        // 进程名规则 (PROCESS-NAME)，MetaCubeX 无 mrs 等价（mrs 只支持 domain/ipcidr），保留 Loyalsoldier。
+        applications: {
+            type: "http",
+            behavior: "classical",
+            format: "yaml",
+            url: RULE_CDN + "/applications.txt",
+            path: "./ruleset/loyalsoldier/applications.yaml",
+            interval: 86400,
+            proxy: PROXY,
+        },
+    }
+    const microsoftAuthDomainRules = toExactRules(MICROSOFT_AUTH_DOMAINS, "DIRECT")
+    const microsoftAuthSuffixRules = toSuffixRules(MICROSOFT_AUTH_SUFFIXES, "DIRECT")
+
+    // ---- 3. 主规则，丢弃订阅自带 rules ----
+    config.rules = [
+        "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+        "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+        "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+        "IP-CIDR,192.168.137.0/24,DIRECT,no-resolve",
+        "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+        "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+        "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+
+        "IP-CIDR6,::1/128,DIRECT,no-resolve",
+        "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
+        "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+        ...ANTHROPIC_IPV6_REJECT_RULES,
+        ...PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES,
+
+        googleQuicRule(),
+        // 独立应用进程优先匹配（Google / AI / Residential）
+        ...GOOGLE_PROCESSES.map(p => `PROCESS-NAME,${p},${GOOGLE}`),
+        ...AI_PROCESSES.map(p => `PROCESS-NAME,${p},${AI}`),
+        ...RESIDENTIAL_PROCESSES.map(p => `PROCESS-NAME,${p},${RESIDENTIAL}`),
+
+        // Foxmail 与 Gmail 收发信服务器走 MAIL 组（置于其他规则之前）
+        ...MAIL_PROCESSES.map(p => `AND,((PROCESS-NAME,${p}),(NOT,((GEOIP,CN,no-resolve)))),${MAIL}`),
+        ...toExactRules(MAIL_EXACT_DOMAINS, MAIL),
+        ...toSuffixRules(MAIL_SUFFIX_DOMAINS, MAIL),
+
+        WEBRTC_STUN_TURN_PORTS + ',' + PROXY,
+        WEBRTC_STUN_TURN_PORTS + ',REJECT',
+
+        ...CUSTOM_RULES,
+
+        ...toSuffixRules(IP_CHECK_DOMAINS, PROXY),
+        ...toSuffixRules(COMPANY_DOMAINS, "DIRECT"),
+        ...microsoftAuthDomainRules,
+        ...microsoftAuthSuffixRules,
+
+        "DOMAIN-SUFFIX,windows.com,DIRECT",
+        "DOMAIN-SUFFIX,windowsupdate.com,DIRECT",
+        "DOMAIN-SUFFIX,msftconnecttest.com,DIRECT",
+        "DOMAIN-SUFFIX,msftncsi.com,DIRECT",
+        "DOMAIN-SUFFIX,microsoftapp.net,DIRECT",
+        "DOMAIN-SUFFIX,s-microsoft.com,DIRECT",
+        "DOMAIN-SUFFIX,msedge.net,DIRECT",
+        "DOMAIN-SUFFIX,msocdn.com,DIRECT",
+
+        // Claude 指定主机优先走 AI，常规 Google 和 Residential 规则随后匹配。
+        ...toExactRules(CLAUDE_EXACT_DOMAINS, AI),
+        ...companyAiRules(),
+        ...toExactRules(AI_EXACT_DOMAINS, AI),
+        ...toSuffixRules(AI_SUFFIX_DOMAINS, AI),
+        "RULE-SET,ai," + AI,
+        ...AI_IP_CIDRS.map(c => "IP-CIDR," + c + "," + AI + ",no-resolve"),
+        ...toSuffixRules(RESIDENTIAL_SUFFIX_DOMAINS, RESIDENTIAL),
+        ...toSuffixRules(TELEMETRY_SUFFIX_DOMAINS, PROXY),
+        "DOMAIN-SUFFIX,discord.com," + PROXY,
+        "DOMAIN-SUFFIX,discordapp.com," + PROXY,
+        "DOMAIN-SUFFIX,discordapp.net," + PROXY,
+        "DOMAIN-SUFFIX,discord.gg," + PROXY,
+        "DOMAIN-SUFFIX,discord.media," + PROXY,
+        "DOMAIN-SUFFIX,discordstatus.com," + PROXY,
+        "DOMAIN-SUFFIX,discordcdn.com," + PROXY,
+
+        "RULE-SET,applications,DIRECT,no-resolve",
+        "RULE-SET,private,DIRECT",
+        "RULE-SET,reject,REJECT",
+        // 保留广告拦截优先级，常用公司域名在此兜底。
+        ...companyDomainRules(),
+        "RULE-SET,icloud,DIRECT",
+        "RULE-SET,apple,DIRECT",
+        ...companyRemoteRules(),
+        "RULE-SET,proxy," + PROXY,
+        "RULE-SET,direct,DIRECT",
+        "RULE-SET,lancidr,DIRECT,no-resolve",
+        "RULE-SET,cncidr,DIRECT,no-resolve",
+        "RULE-SET,gfw," + PROXY,
+        "RULE-SET,tld-not-cn," + PROXY,
+        "RULE-SET,telegramcidr," + PROXY + ",no-resolve",
+
+        "GEOIP,LAN,DIRECT,no-resolve",
+        "GEOIP,CN,DIRECT,no-resolve",
+        "MATCH," + PROXY,
+    ]
+
+    // ---- 4. DNS ----
+    const dns = {}
+    dns.enable = true
+    dns["enhanced-mode"] = "fake-ip"
+    dns["fake-ip-range"] = "198.18.0.1/16"
+    dns.nameserver = ["https://8.8.8.8/dns-query#" + PROXY, "https://8.8.4.4/dns-query#" + PROXY]
+    dns["direct-nameserver"] = CY_NODE_DOH.slice()
+    dns["direct-nameserver-follow-policy"] = true
+    dns["default-nameserver"] = ["223.5.5.5", "119.29.29.29"]
+    dns["proxy-server-nameserver"] = CY_NODE_DOH.slice()
+    dns["cache-algorithm"] = "arc"
+    dns["use-system-hosts"] = true
+
+    const filter = []
+    for (const d of COMPANY_DOMAINS) {
+        const item = "+." + d
+        if (!filter.includes(item)) filter.push(item)
+    }
+    for (const item of ["+.lan", "localhost", "+.local", "+.home.arpa"]) {
+        if (!filter.includes(item)) filter.push(item)
+    }
+    dns["fake-ip-filter"] = filter
+
+    const policy = {}
+    const LAN_DNS = "system"
+    for (const d of COMPANY_DOMAINS) policy["+." + d] = LAN_DNS
+    for (const item of ["+.lan", "+.local", "+.home.arpa"]) policy[item] = LAN_DNS
+    policy["+.cn"] = CY_NODE_DOH.slice()
+    dns["nameserver-policy"] = policy
+
+    config.dns = dns
+    return cyVpsSelectors(cyHarden20261103(config))
+}
+
+// 解析 IP_PROXIES，生成绑定 dialer-proxy: 🔗 Relay 的 http/socks5 静态住宅/ISP 代理节点（默认 http 省去 2 次握手 RTT）
+function cyParseIpProxies(list) {
+    if (!Array.isArray(list)) return []
+    const out = []
+    list.forEach((raw) => {
+        if (!raw) return
+        if (typeof raw === "object") {
+            const server = String(raw.server || "").trim()
+            const port = Number(raw.port)
+            if (!server || !Number.isFinite(port) || port <= 0) return
+            const baseName = raw.name ? String(raw.name).trim() : `🏠 ISP-${out.length + 1} (${server})`
+            const name = baseName.startsWith("🏠") ? baseName : `🏠 ${baseName}`
+            const node = {
+                name,
+                type: raw.type ? String(raw.type).trim() : "http",
+                server,
+                port,
+                "dialer-proxy": raw["dialer-proxy"] || RELAY,
+            }
+            if (raw.username !== undefined && raw.username !== "") node.username = String(raw.username)
+            if (raw.password !== undefined && raw.password !== "") node.password = String(raw.password)
+            out.push(node)
+            return
+        }
+        if (typeof raw !== "string") return
+        let text = raw.trim()
+        if (!text) return
+        let customName = ""
+        if (text.includes("|")) {
+            const splitIndex = text.indexOf("|")
+            customName = text.slice(0, splitIndex).trim()
+            text = text.slice(splitIndex + 1).trim()
+        }
+        const parts = text.split(":")
+        if (parts.length < 2) return
+        const server = parts[0].trim()
+        const port = Number(parts[1].trim())
+        const username = parts[2] !== undefined ? parts[2].trim() : ""
+        const password = parts.slice(3).join(":").trim()
+        if (!server || !Number.isFinite(port) || port <= 0) return
+        const baseName = customName || `🏠 ISP-${out.length + 1} (${server})`
+        const name = baseName.startsWith("🏠") ? baseName : `🏠 ${baseName}`
+        const node = {
+            name,
+            type: "http",
+            server,
+            port,
+            "dialer-proxy": RELAY,
+        }
+        if (username) node.username = username
+        if (password) node.password = password
+        out.push(node)
+    })
+    return out
+}
+
+// 重建业务选择组与链式住宅代理组（MAIL / AI / GOOGLE / 🏠 Residential / 🔗 Relay）
+function cyVpsSelectors(config) {
+    const ipProxies = cyParseIpProxies(typeof IP_PROXIES !== "undefined" ? IP_PROXIES : [])
+    const ipProxyNames = ipProxies.map(p => p.name)
+    if (ipProxies.length) {
+        if (!Array.isArray(config.proxies)) config.proxies = []
+        config.proxies = config.proxies.filter(p => p && !ipProxyNames.includes(p.name)).concat(ipProxies)
+    }
+
+    const extra = typeof VPS_EXTRA_FILTER === "string" && VPS_EXTRA_FILTER.trim() !== "" ? "|" + VPS_EXTRA_FILTER.trim() : ""
+    const pattern = "NovixLink|Oxylabs|ISP|Webshare|^XUI-Direct$|^(WARP|VPNGate|Direct)-(Reality|Hy2)$" + extra
+    const excluded = new RegExp(NODE_FILTER.replace("(?i)", ""), "i")
+    const names = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && new RegExp(pattern, "i").test(p.name) && !excluded.test(p.name)).map(p => p.name))]
+    // 仅「🏠 Residential」额外纳入当前订阅中名称含住宅/家宽/家庭的节点（排除信息节点与稳定性公告，不混入机房原生 IP）
+    const residentialPattern = /住宅|家宽|家寬|家庭/i
+    const residentialExcluded = /稳定性|穩定性|普通节点|普通節點/i
+    const residentialNames = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && !names.includes(p.name) && residentialPattern.test(p.name) && !excluded.test(p.name) && !residentialExcluded.test(p.name)).map(p => p.name))]
+
+    const vpsProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-vps(-\d+)?$/.test(k))
+    const relayProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-relay-\d+$/.test(k))
+    const allProviders = Object.keys(config["proxy-providers"] || {})
+    const vpsProviders = allProviders.filter(k => vpsProviderNames.includes(k))
+    const relayProviders = allProviders.filter(k => relayProviderNames.includes(k))
+    const otherProviders = allProviders.filter(k => !vpsProviderNames.includes(k) && !relayProviderNames.includes(k))
+    const hasCustomProviders = vpsProviders.length > 0 || relayProviders.length > 0
+    const mainExclude = ipProxyNames.length ? NODE_FILTER.replace("(?i)(", "(?i)(^🏠|") : NODE_FILTER
+
+    config["proxy-groups"] = (config["proxy-groups"] || []).map(g => {
+        if (!g || g.name !== PROXY) return g
+        const next = Object.assign({}, g, { "exclude-filter": mainExclude })
+        if (hasCustomProviders) {
+            next["include-all-proxies"] = true
+            delete next["include-all"]
+            if (otherProviders.length) next.use = otherProviders
+            else delete next.use
+        }
+        return next
+    })
+
+    const pool = { ...(vpsProviderNames.length ? { use: vpsProviderNames } : {}), "exclude-filter": NODE_FILTER, "empty-fallback": "REJECT" }
+    const relayUse = [...otherProviders, ...relayProviders]
+    const relayPool = hasCustomProviders
+        ? { "include-all-proxies": true, ...(relayUse.length ? { use: relayUse } : {}) }
+        : { "include-all": true }
+    const extraRelayEx = typeof RELAY_EXTRA_EXCLUDE === "string" && RELAY_EXTRA_EXCLUDE.trim() !== "" ? "|" + RELAY_EXTRA_EXCLUDE.trim() : ""
+    const relayExclude = extraRelayEx ? RELAY_EXCLUDE.replace(/\)$/, extraRelayEx + ")") : RELAY_EXCLUDE
+    const relayFilterRe = new RegExp(RELAY_FILTER.replace("(?i)", ""), "i")
+    const relayExcludeRe = new RegExp(relayExclude.replace("(?i)", ""), "i")
+    const hasInlineRelay = (config.proxies || []).some(p => p && p.name && relayFilterRe.test(p.name) && !relayExcludeRe.test(p.name))
+    const hasRelayCandidates = hasInlineRelay || relayUse.length > 0
+
+    config["proxy-groups"] = config["proxy-groups"].filter(g => ![MAIL, AI, GOOGLE, RESIDENTIAL, RELAY].includes(g.name)).concat([
+        { name: MAIL, type: "select", ...pool, proxies: [...ipProxyNames, ...names, RESIDENTIAL, PROXY] },
+        { name: AI, type: "select", ...pool, proxies: [...ipProxyNames, ...names, RESIDENTIAL, PROXY] },
+        { name: GOOGLE, type: "select", ...pool, proxies: [AI, RESIDENTIAL, ...ipProxyNames, ...names, PROXY] },
+        { name: RESIDENTIAL, type: "select", ...pool, proxies: [...ipProxyNames, ...names, ...residentialNames, PROXY] },
+        {
+            name: RELAY,
+            type: "url-test",
+            url: "https://www.gstatic.com/generate_204",
+            interval: 180,
+            tolerance: 30,
+            lazy: true,
+            ...(hasRelayCandidates
+                ? { ...relayPool, filter: RELAY_FILTER, "exclude-filter": relayExclude }
+                : { proxies: [PROXY] }),
+        },
+    ])
+    return config
+}
+
+// =====================================================================
+// 统一加固（所有 mihomo 脚本共用同一段，放在 main() 最后执行，覆盖前面的设置）
+//   1) 自建 VPS IP 直连：IP-CIDR,216.36.82.250/32,DIRECT,no-resolve 放在第 1 条规则，
+//      使用任何机场订阅时都能直接访问自己的 VPS（不经机场节点）。
+//      RackNerd VPS（192.3.153.152）紧随其后同样直连，含 SSH(22)。
+//   2) WebRTC 防泄漏：STUN/TURN 端口（3478-3481、5349、19302-19309）先走代理，
+//      节点不支持 UDP 时立即 REJECT，绝不回落 DIRECT（防止暴露真实公网 IP）。
+//   3) DNS 防泄漏与跨平台（Windows / macOS）TUN 兼容：
+//      - 国内公网域名与通用 direct-nameserver → 国内加密 DoH（阿里 223.5.5.5 / 腾讯 1.12.12.12，按 IP 写），彻底规避 macOS TUN 下 system DNS 读空问题
+//      - 公司/内网域名 + .lan/.local/.home.arpa/.internal → system（经 direct-nameserver-follow-policy: true 分流，家里/公司自动切换，无需手填 IP）
+//      - 其余外网域名 → 外网加密 DoH（Google 8.8.8.8 / Cloudflare 1.1.1.1），经代理发出
+//      - 不使用 fallback（避免回落到明文/国内 DNS），fake-ip 模式，关闭 IPv6 解析
+//      - 机场节点域名用加密 DoH（阿里 / 腾讯，按 IP 写），节点必须直连才能解析，所以不走代理
+//   4) 业务分组与住宅代理：由 cyVpsSelectors 重建为纯手选组；支持 VPS_URLS 与 IP_PROXIES 双轨并行。
+// =====================================================================
+const CY_VPS_IP_RULE = "IP-CIDR,216.36.82.250/32,DIRECT,no-resolve"
+// RackNerd VPS 直连（SSH(22) 例外走主选择组），紧随 VPS 规则
+const CY_RACKNERD_IP_RULES = ["IP-CIDR,192.3.153.152/32,DIRECT,no-resolve"]
+// 大航海机场订阅面板 IP 直连（拒绝代理连接），紧随 VPS 规则
+// VPS/RackNerd SSH(22) 例外：走主选择组，置于各自直连规则之前
+const CY_VPS_SSH_MATCH = "AND,((IP-CIDR,216.36.82.250/32,no-resolve),(DST-PORT,22))"
+const CY_RACKNERD_SSH_MATCH = "AND,((IP-CIDR,192.3.153.152/32,no-resolve),(DST-PORT,22))"
+const CY_AIRPORT_IP_RULES = ["IP-CIDR,47.242.128.61/32,DIRECT,no-resolve"]
+const CY_STUN_PORTS = "OR,((DST-PORT,3478-3481),(DST-PORT,5349),(DST-PORT,19302-19309))"
+const CY_FOREIGN_DOH = ["https://8.8.8.8/dns-query", "https://1.1.1.1/dns-query"]
+const CY_NODE_DOH = ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]
+const CY_MAIL = "📧 Foxmail"
+const CY_AI = "🤖 AI"
+// 国内邮箱服务器直连（置于 Foxmail 进程规则之前，保证 88.com 等国内邮箱直接连接）；Gmail 仍走 Foxmail 组
+const CY_CN_MAIL_DOMAINS = ["88.com", "email.cn", "qq.com", "foxmail.com", "exmail.qq.com", "163.com", "126.com", "yeah.net", "188.com", "netease.com", "qiye.163.com", "sina.com", "sina.cn", "sohu.com", "139.com", "189.cn", "wo.cn", "aliyun.com", "mxhichina.com", "qiye.aliyun.com", "263.net", "21cn.com", "tom.com"]
+
+// 在原代理规则的位置阻断 QUIC，并拒绝因节点不支持 UDP 而跳过的连接。
+// 不前置全局 UDP 拒绝：先命中的公司/国内/内网 DIRECT 仍保持直连。
+function cyProtectProxyRules(rules) {
+    const policies = [PROXY, CY_MAIL, CY_AI, GOOGLE, RESIDENTIAL]
+    const guarded = []
+    for (const rule of rules) {
+        const parts = rule.split(",")
+        const noResolve = parts[parts.length - 1] === "no-resolve"
+        if (noResolve) parts.pop()
+        const policy = parts.pop()
+        if (!policies.includes(policy)) {
+            guarded.push(rule)
+            continue
+        }
+        const isMatch = parts[0] === "MATCH"
+        // 逻辑子条件没有策略参数；IP/RULE-SET 的 no-resolve 必须保留在条件内。
+        const condition = parts.join(",") + (noResolve ? ",no-resolve" : "")
+        guarded.push(
+            isMatch
+                ? "AND,((NETWORK,udp),(DST-PORT,443)),REJECT"
+                : "AND,((NETWORK,udp),(DST-PORT,443),(" + condition + ")),REJECT",
+            rule,
+            isMatch
+                ? "NETWORK,udp,REJECT"
+                : "AND,((NETWORK,udp),(" + condition + ")),REJECT"
+        )
+    }
+    return guarded
+}
+
+function cyHarden20261103(config) {
+    let rules = Array.isArray(config.rules) ? config.rules.slice() : []
+    // 过滤已有的 VPS IP 规则（可能没有 no-resolve 或位置靠后）
+    rules = rules.filter((r) => !(typeof r === "string" && (/^IP-CIDR,(216\.36\.82\.250|192\.3\.153\.152|47\.242\.128\.61)\/32,/.test(r) || /^AND,\(\(IP-CIDR,216\.36\.82\.250\//.test(r))))
+    const matchRule = rules.find((r) => typeof r === "string" && /^MATCH,/.test(r))
+    const groups = Array.isArray(config["proxy-groups"]) ? config["proxy-groups"] : []
+    let proxy = matchRule ? matchRule.split(",")[1].trim() : ""
+    if (!proxy || proxy === "DIRECT" || proxy === "REJECT") proxy = groups.length ? groups[0].name : "DIRECT"
+
+    const head = [...(proxy && proxy !== "DIRECT" ? [CY_VPS_SSH_MATCH + "," + proxy, CY_RACKNERD_SSH_MATCH + "," + proxy] : []), CY_VPS_IP_RULE, ...CY_RACKNERD_IP_RULES, ...CY_AIRPORT_IP_RULES]
+
+    // ---- WebRTC/STUN（已有则不重复添加）----
+    if (!rules.some((r) => typeof r === "string" && r.indexOf("3478") >= 0)) {
+        head.push(CY_STUN_PORTS + "," + proxy, CY_STUN_PORTS + ",REJECT")
+    }
+    // ---- 原则：中国/公司流量永远优先直连；Foxmail 组只接剩下的海外邮件 ----
+    // 公司域名（COMPANY_DOMAINS/INTRANET_DOMAINS/CUSTOM_DIRECT_DOMAINS）+ 国内邮箱合并为一个 DIRECT 区块，
+    // 固定插在 SSH 例外、VPS IP、大航海 IP 之后，Foxmail/Gmail 规则之前；后面的重复规则去重。
+    {
+        const cyCo = []
+        for (const list of [
+            typeof COMPANY_DOMAINS !== "undefined" ? COMPANY_DOMAINS : [],
+            typeof INTRANET_DOMAINS !== "undefined" ? INTRANET_DOMAINS : [],
+            typeof CUSTOM_DIRECT_DOMAINS !== "undefined" ? CUSTOM_DIRECT_DOMAINS : [],
+        ]) {
+            if (Array.isArray(list)) for (const d of list) {
+                const x = String(d).trim().replace(/^\+?\.|^\*\./, "").toLowerCase()
+                if (x && cyCo.indexOf(x) < 0) cyCo.push(x)
+            }
+        }
+        const hasFox = head.concat(rules).some((r) => typeof r === "string" && /PROCESS-NAME,Foxmail\.exe/.test(r))
+        const block = [...cyCo, ...(hasFox ? CY_CN_MAIL_DOMAINS : [])].map((d) => "DOMAIN-SUFFIX," + d + ",DIRECT")
+        const uniq = block.filter((r, i) => block.indexOf(r) === i)
+        rules = rules.filter((r) => uniq.indexOf(r) < 0)
+        head.splice(head.indexOf(CY_VPS_IP_RULE) + 1 + CY_RACKNERD_IP_RULES.length + CY_AIRPORT_IP_RULES.length, 0, ...uniq)
+    }
+    config.rules = cyProtectProxyRules(head.concat(rules))
+
+    // ---- DNS ----
+    const dns = Object.assign({}, config.dns || {})
+    dns.enable = true
+    dns.ipv6 = false
+    dns["enhanced-mode"] = "fake-ip"
+    if (!dns["fake-ip-range"]) dns["fake-ip-range"] = "198.18.0.1/16"
+    dns["respect-rules"] = false
+    const tag = proxy !== "DIRECT" ? "#" + proxy : ""
+    dns.nameserver = CY_FOREIGN_DOH.map((u) => u + tag)
+    delete dns.fallback
+    delete dns["fallback-filter"]
+    dns["direct-nameserver"] = CY_NODE_DOH.slice()
+    dns["direct-nameserver-follow-policy"] = true
+    dns["default-nameserver"] = ["223.5.5.5", "119.29.29.29"] // 只用来解析 DoH 主机名；上面的 DoH 都按 IP 写，实际不会用到
+    dns["proxy-server-nameserver"] = CY_NODE_DOH.slice()
+    dns["use-system-hosts"] = true
+
+    const intranet = []
+    const lists = [
+        typeof COMPANY_DOMAINS !== "undefined" ? COMPANY_DOMAINS : [],
+        typeof INTRANET_DOMAINS !== "undefined" ? INTRANET_DOMAINS : [],
+        typeof CUSTOM_DIRECT_DOMAINS !== "undefined" ? CUSTOM_DIRECT_DOMAINS : [],
+    ]
+    for (const list of lists) {
+        if (Array.isArray(list)) for (const d of list) intranet.push(String(d).trim().replace(/^\+?\.|^\*\./, "").toLowerCase())
+    }
+    const policy = Object.assign({}, dns["nameserver-policy"] || {})
+    // 公司与局域网域名保留 system，家里/公司自动切换，无需手填内网 DNS IP
+    for (const d of intranet) if (d) policy["+." + d] = "system"
+    for (const d of ["+.lan", "+.local", "+.home.arpa", "+.internal"]) policy[d] = "system"
+    // 国内公网与国内邮箱统一走国内加密 DoH，避免 macOS TUN 下 system DNS 读空导致断网
+    policy["+.cn"] = CY_NODE_DOH.slice()
+    const providers = config["rule-providers"] || {}
+    const cnSet = ["cn", "direct", "CY-ChinaMax_Domain", "ChinaMax"].find((k) => providers[k] && providers[k].behavior !== "ipcidr")
+    if (cnSet) {
+        policy["rule-set:" + cnSet] = CY_NODE_DOH.slice()
+        delete policy["geosite:cn"]
+    } else {
+        policy["geosite:cn"] = CY_NODE_DOH.slice()
+    }
+    for (const d of CY_CN_MAIL_DOMAINS) policy["+." + d] = CY_NODE_DOH.slice()
+    dns["nameserver-policy"] = policy
+
+    const filter = Array.isArray(dns["fake-ip-filter"]) ? dns["fake-ip-filter"].slice() : []
+    for (const item of [...intranet.filter(Boolean).map((d) => "+." + d), "+.lan", "+.local", "+.home.arpa", "localhost"]) {
+        if (!filter.includes(item)) filter.push(item)
+    }
+    dns["fake-ip-filter"] = filter
+    config.dns = dns
+    config.ipv6 = false
+    return config
+}

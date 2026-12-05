@@ -1,5 +1,13 @@
 # mihomo 更新日志
 
+## 2026-12-05 10:16 UTC+8 · tun-metacubex-v4.js v4.0.0（第四代发布）
+
+- 延续 V1 → V2 → V3 按代分文件惯例，正式发布第四代主维护脚本 **`mihomo/tun-metacubex-v4.js`（v4.0.0）**；旧 `mihomo/tun-metacubex-v3.js` 冻结在 v3.3.6 留存。
+- 第四代核心升级（跨平台免填 DNS + 本地自动合并免重填）：
+  - 继承 V3 全部 6 组静态住宅链式代理与 `🔗 Relay` 自动容灾能力，并固化 macOS / Windows 跨平台 TUN DNS 自动解耦（国内公网与 `direct-nameserver` 走阿里/腾讯 DoH，仅公司/局域网保留 `system` 并启用 `direct-nameserver-follow-policy: true`，自动补齐 `tun.auto-route` 与 `tun.dns-hijack`）。
+  - 配套本地私有配置自动合并工具（`mihomo/local-secrets.json` + `build-local-script.mjs` / `build-local-script.cmd` → `mihomo/tun-metacubex-v4.local.js`），一次填写私有参数后随 Synology Drive 同步至多端，升级规则脚本不再手工备份/粘贴账密。
+- 公开镜像同步工作流（`.github/workflows/sync-public.yml`）、`README.md`、`.github/public-readme.md`、`docs/USAGE-GUIDE.md` 与单测（74 项）同步切换至 `tun-metacubex-v4.js`。
+
 ## 2026-12-04 21:35 UTC+8 · tun-metacubex-v3.js v3.3.6
 
 - 修复 macOS Bettbox 开启 TUN 后因 `system` DNS 读空导致「获取不到 DNS IP / 直连断网」的问题，实现**家里 / 公司零手填全自动兼容**：

@@ -4,15 +4,15 @@
 
 | 配置 | 适用客户端 | 版本 | 下载与更新日志 |
 | --- | --- | --- | --- |
-| mihomo V3 TUN | Bettbox、Clash Verge Rev、FlClash | **v3.3.6** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v3.js) · [更新日志](mihomo/CHANGELOG.md) |
+| mihomo V4 TUN | Bettbox、Clash Verge Rev、FlClash | **v4.0.0** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v4.js) · [更新日志](mihomo/CHANGELOG.md) |
 | Shadowrocket 完整版 | Shadowrocket（iOS） | **v6.18** | [下载配置](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/Shadowrocket/cy.conf) · [更新日志](Shadowrocket/CHANGELOG.md) |
 
-## mihomo V3 TUN
+## mihomo V4 TUN
 
 ### 导入并启用
 
 1. 导入 Clash / mihomo 格式的节点订阅，并将它设为当前配置。
-2. 把 `tun-metacubex-v3.js` 添加为该订阅的 JavaScript 覆写。
+2. 把 `tun-metacubex-v4.js` 添加为该订阅的 JavaScript 覆写（Windows / macOS 通用；国内公网与 `direct-nameserver` 已默认走阿里/腾讯 DoH，避免 macOS TUN 下 `system` DNS 读空，同时保留公司/局域网 `system` 自动解析）。
 
    | 客户端 | 操作 |
    | --- | --- |
