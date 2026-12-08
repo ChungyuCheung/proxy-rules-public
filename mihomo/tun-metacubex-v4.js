@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.0.0 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-05 10:16 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.0.1 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-08 16:46 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），运行 build-local-script.cmd / node build-local-script.mjs 自动生成 mihomo/tun-metacubex-v4.local.js 供 Windows / macOS 多端加载。
@@ -105,6 +105,8 @@ const AI_PROCESSES = [
     "claude.exe",
     "codex.exe",
     "codex-command-runner.exe",
+    "codex-code-mode-host.exe",
+    "codex-computer-use-swift.exe",
     "copilot.exe",
     "Grok Bot.exe",
     "Perplexity.exe",
@@ -132,6 +134,7 @@ const AI_PROCESSES = [
     "Claudia.exe",
     "Opcode.exe",
     "Hermes.exe",
+    "Mira.exe",
     "Mirasim.exe",
     // AI 原生 IDE 与 Agentic 终端
     "Cursor.exe",
@@ -217,6 +220,9 @@ const AI_SUFFIX_DOMAINS = [
     "claudestudio.com",
     "claudeusercontent.com",
     "modelcontextprotocol.io",
+    "featuregates.org",
+    "statsigapi.net",
+    "statsig.com",
     "x.ai",
     "grok.com",
     "grok.x.com",

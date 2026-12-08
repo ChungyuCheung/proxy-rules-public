@@ -1,5 +1,11 @@
 # mihomo 更新日志
 
+## 2026-12-08 16:46 UTC+8 · tun-metacubex-v4.js v4.0.1
+
+- 补齐 Mira 改名进程、Codex 新子进程及 OpenAI/Anthropic 灰度风控域名，消除经由本地网关（如 `magpie.exe`）转发时的同账号出口分裂风险：
+  - `AI_PROCESSES` 新增 `Mira.exe`（保留 `Mirasim.exe` 兼容旧版）、`codex-code-mode-host.exe`、`codex-computer-use-swift.exe`；维持 `magpie.exe` 不入 `AI_PROCESSES` 防误伤国内模型与大包更新。
+  - `AI_SUFFIX_DOMAINS` 新增 `featuregates.org`、`statsigapi.net`、`statsig.com`，确保未入进程规则的本地网关转发 OpenAI / Anthropic 灰度与风控遥测请求时仍与主 API 走同一 `🤖 AI` 出口。
+
 ## 2026-12-05 10:16 UTC+8 · tun-metacubex-v4.js v4.0.0（第四代发布）
 
 - 延续 V1 → V2 → V3 按代分文件惯例，正式发布第四代主维护脚本 **`mihomo/tun-metacubex-v4.js`（v4.0.0）**；旧 `mihomo/tun-metacubex-v3.js` 冻结在 v3.3.6 留存。

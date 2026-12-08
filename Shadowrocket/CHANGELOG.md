@@ -1,5 +1,9 @@
 # Shadowrocket 更新日志
 
+## 2026-12-08 16:46 UTC+8 · cy.conf v6.19
+
+- 与 `mihomo/tun-metacubex-v4.js v4.0.1` 对齐，`🤖 AI` 域名区新增 `featuregates.org`、`statsigapi.net`、`statsig.com`，确保 OpenAI / Anthropic 灰度与风控遥测域名与主 API 保持同一出口。
+
 ## 2026-12-03 09:50 UTC+8 · cy.conf v6.18
 
 - 与 `mihomo/tun-metacubex-v3.js v3.3.5` 对齐，一次性全量补齐主流编程 Agent、并行多 Agent 工作台、AI IDE、云端全栈 Agent 及 MCP 沙盒服务域名至 `🤖 AI`：新增精确规则 `DOMAIN,alma-relay.yetoneful.workers.dev,🤖 AI`，以及 `alma.now`、`herdr.dev`、`yansu.app`、`models.dev`、`nimbalyst.com`、`crystl.dev`、`vibekanban.com`、`superset.sh`、`paradev.io`、`conductor.build`、`agentsroom.dev`、`codeagentswarm.com`、`terragonlabs.com`、`kiro.dev`、`ampcode.com`、`sourcegraph.com`、`augmentcode.com`、`factory.ai`、`f7i.ai`、`cline.bot`、`roocode.com`、`kilo.ai`、`continue.dev`、`supermaven.com`、`tabnine.com`、`qodo.ai`、`codium.ai`、`blackbox.ai`、`warp.dev`、`pearai.app`、`trypear.ai`、`voideditor.com`、`aide.dev`、`trae.ai`、`codebuff.com`、`aider.chat`、`plandex.ai`、`openhands.dev`、`all-hands.dev`、`pieces.app`、`v0.dev`、`v0.app`、`bolt.new`、`lovable.dev`、`replit.com`、`replit.dev`、`manus.im`、`genspark.ai`、`smithery.ai`、`glama.ai`、`composio.dev`、`e2b.dev`、`daytona.io`、`browserbase.com`、`exa.ai`、`tavily.com`、`firecrawl.dev`、`chatwise.app`、`chatboxai.app`、`cherry-ai.com`、`lobehub.com`、`lobechat.com`、`typingmind.com`、`monica.im`、`msty.app`、`jan.ai`、`anythingllm.com`、`cerebras.ai`、`sambanova.ai`、`deepinfra.com`、`baseten.co`、`fal.ai` 等域名后缀。
