@@ -1,5 +1,12 @@
 # Shadowrocket 更新日志
 
+## 2026-12-09 10:12 UTC+8 · cy.conf v6.20
+
+- 与 `mihomo/tun-metacubex-v4.js v4.0.2` 对齐，为 `⚡ Proxy` 主组新增自动选择最快节点功能（共 7 个策略组）：
+  - 新增 `🚀 Auto` 自动测速组（`url-test`，`interval=300`，`tolerance=50`），筛选普通机场节点并自动排除 `🏠` 静态住宅、自建 VPS（`Novix-`/`NovixLink`/`RackNerd`/`XUI-Direct` 等）、家宽及公告/流量信息节点。
+  - 将 `⚡ Proxy` 调整为 `select,🚀 Auto,PROXY`：默认首位自动选择最快节点，需要手动固定节点时切回 `PROXY` 并在首页点选即可。
+  - 将 `[Rule]` 中原指向 `PROXY` 的日常代理规则（含 `proxy.txt`、`tld-not-cn.txt`、`FINAL`、GitHub、PayPal、遥测及 VPS SSH 例外）统一指向 `⚡ Proxy`，确保日常流量默认走 `🚀 Auto`。
+
 ## 2026-12-08 16:46 UTC+8 · cy.conf v6.19
 
 - 与 `mihomo/tun-metacubex-v4.js v4.0.1` 对齐，`🤖 AI` 域名区新增 `featuregates.org`、`statsigapi.net`、`statsig.com`，确保 OpenAI / Anthropic 灰度与风控遥测域名与主 API 保持同一出口。
