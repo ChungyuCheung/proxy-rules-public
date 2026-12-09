@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.0.2 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-09 09:55 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.0.4 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-10 00:02 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），运行 build-local-script.cmd / node build-local-script.mjs 自动生成 mihomo/tun-metacubex-v4.local.js 供 Windows / macOS 多端加载。
@@ -14,7 +14,7 @@
 //   - 🤖 AI：AI 业务组（同上；补充 Claude/MCP 专属域名、Anthropic IPv4 段及移动端进程）
 //   - 🌐 Google：Google/YouTube/Gemini 组（默认跟随 🤖 AI，可切 🏠 Residential、各住宅/VPS 节点或 ⚡ Proxy）
 //   - 🏠 Residential：专为风控/支付/人机验证（Stripe、Cloudflare 验证、hCaptcha、reCAPTCHA、Persona、Sift、Intercom、IPInfo 等）设立的住宅落地组
-//   - 🚀 Auto：日常上网自动测速最快节点组（type: url-test，每 300 秒自动选当前订阅中最低延迟节点，50ms 防抖；供 ⚡ Proxy 默认选用）
+//   - 🚀 Auto：日常上网自动测速最快节点组（type: url-test，每 1800 秒/30 分钟测速，150ms 防抖优先保稳；供 ⚡ Proxy 默认选用）
 //   - 🔗 Relay：静态住宅 / ISP 代理的前置加密中转自动组（type: url-test，每 180 秒自动选当前订阅与 RELAY_URLS 中台/日/新/美/韩 ≤1 倍率最低延迟节点，超时自动切换）
 // 用法：Bettbox / Clash Verge Rev / FlClash 的「覆写/脚本」里用 raw 链接导入并挂到订阅；关闭「覆写 DNS」（FlClash 还要关「追加系统 DNS」）。需开启 TUN。
 // 隐私与同步安全：VPS_URLS、IP_PROXIES 与 RELAY_URLS 只在本机客户端脚本副本填写，仓库中保持为空 []（防同步到公开仓库泄露账密）。
@@ -63,13 +63,13 @@ const RELAY_EXTRA_EXCLUDE = ""
 const RELAY_FILTER =
     "(?i)(台湾|台灣|日本|新加坡|美国|美國|韩国|韓國|Taiwan|Japan|Singapore|United\\s*States|America|Korea|\\b(TW|JP|SG|US|USA|KR)\\b)"
 const RELAY_EXCLUDE =
-    "(?i)(^🏠|^🔗|家庭|家宽|家寬|住宅|Residential|Oxylabs|Webshare|NovixLink|RackNerd|倍率|(^|[^0-9.])(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)\\s*(x|倍)($|[^a-z0-9])|(^|[^a-z0-9]|ip)x\\s*(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)($|[^0-9])|IPv6|到期|剩余|剩餘|过期|有效期|官网|官網|官方|订阅|訂閱|套餐|重置|流量|距离|网址|客服|失联|故障|更新|提醒|公告|周期|测速|測速|延迟|延遲|无脑|無腦|香港|Hong\\s*Kong|\\bHK\\b|expire|traffic|remaining|reset)"
+    "(?i)(^🏠|^🔗|家庭|家宽|家寬|住宅|Residential|Oxylabs|Webshare|NovixLink|RackNerd|倍率|(^|[^0-9.])(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)\\s*(x|倍)($|[^a-z0-9])|(^|[^a-z0-9]|ip)x\\s*(1\\.[1-9][0-9]*|[2-9][0-9]*(\\.[0-9]+)?)($|[^0-9])|IPv6|到期|剩余|剩餘|已用|过期|過期|有效期|长期有效|長期有效|永久有效|官网|官網|官方|短地址|最新地址|地址发布|续费|續費|续订|續訂|订阅|訂閱|套餐|重置|流量|距离|距離|网址|網址|客服|防失联|失联|失聯|故障|维护|維護|更新|提醒|通知|公告|使用前|无法使用|無法使用|重新导入|重新導入|请切换|請切換|卡顿|卡頓|稳定性|穩定性|普通节点|普通節點|不保证|不保證|周期|週期|测速|測速|延迟|延遲|无脑|無腦|群组|群組|频道|頻道|教程|优惠|優惠|返利|邀请|邀請|充值|购买|購買|香港|Hong\\s*Kong|\\bHK\\b|expire|traffic|remaining|reset|renew|notice|update|website|ㅤ)"
 
 const RULE_CDN = "https://raw.githubusercontent.com/Loyalsoldier/clash-rules/release"
 const MRS_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
 
 const NODE_FILTER =
-    "(?i)(到期|剩余|过期|有效期|官网|官方|订阅|套餐|重置|流量|距离|网址|客服|expire|traffic|reset)"
+    "(?i)(到期|剩余|剩餘|已用|过期|過期|有效期|长期有效|長期有效|永久有效|官网|官網|官方|短地址|最新地址|地址发布|续费|續費|续订|續訂|订阅|訂閱|套餐|重置|流量|距离|距離|网址|網址|客服|防失联|失联|失聯|故障|维护|維護|更新|提醒|通知|公告|使用前|无法使用|無法使用|重新导入|重新導入|请切换|請切換|卡顿|卡頓|稳定性|穩定性|普通节点|普通節點|不保证|不保證|周期|週期|测速|測速|延迟|延遲|无脑|無腦|群组|群組|频道|頻道|教程|优惠|優惠|返利|邀请|邀請|充值|购买|購買|expire|traffic|remaining|reset|renew|notice|update|website|ㅤ)"
 
 // Windows 移动热点默认网段（ICS 固定网关 192.168.137.1/24）：从 TUN 路由层排除，防止开启 strict-route 时拦截手机 DHCP 获取 IP 与热点通信
 const TUN_ROUTE_EXCLUDE_CIDRS = [
@@ -949,8 +949,8 @@ function cyVpsSelectors(config) {
             name: AUTO,
             type: "url-test",
             url: "https://www.gstatic.com/generate_204",
-            interval: 300,
-            tolerance: 50,
+            interval: 1800,
+            tolerance: 150,
             lazy: true,
             ...mainPool,
             "exclude-filter": mainExclude,

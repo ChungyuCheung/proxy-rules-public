@@ -1,5 +1,14 @@
 # Shadowrocket 更新日志
 
+## 2026-12-10 00:02 UTC+8 · cy.conf v6.22
+
+- 与 `mihomo/tun-metacubex-v4.js v4.0.4` 对齐，同步扩充 `🚀 Auto`、`🏠 Residential`、`🔗 Relay` 的信息类/公告/续费及 `ㅤ`（U+3164）占位空行节点排除词。
+
+## 2026-12-09 23:58 UTC+8 · cy.conf v6.21
+
+- 与 `mihomo/tun-metacubex-v4.js v4.0.3` 对齐，优化 `🚀 Auto` 自动测速稳定性：
+  - 将 `interval` 从 `300`（5 分钟）调整为 `1800`（30 分钟），`tolerance` 从 `50` 提高至 `150`（ms），避免几十毫秒波动频繁切换节点。
+
 ## 2026-12-09 10:12 UTC+8 · cy.conf v6.20
 
 - 与 `mihomo/tun-metacubex-v4.js v4.0.2` 对齐，为 `⚡ Proxy` 主组新增自动选择最快节点功能（共 7 个策略组）：
