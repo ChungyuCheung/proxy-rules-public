@@ -1,5 +1,11 @@
 # mihomo 更新日志
 
+## 2026-12-09 09:55 UTC+8 · tun-metacubex-v4.js v4.0.2
+
+- 为日常主组 `⚡ Proxy` 新增自动选择最快节点能力：
+  - 新增 `🚀 Auto` 策略组（`type: url-test`，`interval: 300`，`tolerance: 50`，`lazy: true`），与 `⚡ Proxy` 保持完全一致的节点池与过滤规则（仅含当前订阅机场节点，排除公告/流量信息节点，并严格隔离自建 VPS、`RELAY_URLS` 与 `🏠` 静态住宅节点）。
+  - 将 `🚀 Auto` 设为 `⚡ Proxy` 的第 1 顺位默认选项，默认自动选择延迟最低的最快节点，同时保留在 `⚡ Proxy` 中随时手动切换具体节点的能力（共 7 个策略组）。
+
 ## 2026-12-08 16:46 UTC+8 · tun-metacubex-v4.js v4.0.1
 
 - 补齐 Mira 改名进程、Codex 新子进程及 OpenAI/Anthropic 灰度风控域名，消除经由本地网关（如 `magpie.exe`）转发时的同账号出口分裂风险：
