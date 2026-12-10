@@ -62,7 +62,8 @@ const RELAY_EXTRA_EXCLUDE = ""
 
 | 策略组 | 用法 |
 | --- | --- |
-| `⚡ Proxy` | 日常外网出口。mihomo 在组内选节点，Shadowrocket 跟随首页当前节点。 |
+| `⚡ Proxy` | 日常外网出口。默认首选 `🚀 Auto` 自动选线；需要固定单节点时，mihomo 可直接在组内手选，Shadowrocket 切 `PROXY` 跟随首页当前节点。 |
+| `🚀 Auto` | 日常上网自动测速组（每 30 分钟测速、`150ms` 防抖优先保稳，自动过滤到期/续费/公告/空行占位及住宅/VPS 节点），供 `⚡ Proxy` 默认选用。 |
 | `🤖 AI` | ChatGPT、Claude 等 AI 服务。需要住宅出口时选 `🏠 Residential`，也可使用组内其他可用出口。 |
 | `🌐 Google` | Google、YouTube、Gemini 等服务。如需与 AI 共用出口，手动选 `🤖 AI`。 |
 | `📧 Foxmail` / `📧 Mail` | mihomo 的邮件组为 `📧 Foxmail`，Shadowrocket 为 `📧 Mail`。可选 `⚡ Proxy` 或 `🏠 Residential`。 |
