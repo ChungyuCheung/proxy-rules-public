@@ -1,5 +1,21 @@
 # mihomo 更新日志
 
+## 2026-12-10 23:28 UTC+8 · tun-metacubex-v4.js v4.1.0
+
+- 出口策略组全面升级为三轨解耦架构（共 10 个全英文策略组），清晰分离自建 VPS、静态 IP 代理链与机场家宽/原生直出：
+  - 新增 **`🖥️ VPS`** 独立分组：仅收录 `VPS_URLS` 与自建 VPS 节点，绝不混入机场节点。
+  - 新增 **`🏡 IP Proxy`** 静态 IP / ISP 链式代理组：收录 `IP_PROXIES`（及内联 Oxylabs/Webshare），统一绑定 `dialer-proxy: 🔗 Relay`。
+  - 重构 **`🏠 Residential`** 为机场家宽 / 住宅 / 原生直出组：自动汇总当前订阅 + `RELAY_URLS` 全部机场中含 `住宅 / 家宽 / 家寬 / 家庭 / 原生 / Residential / Homeport / ISP` 的节点（排除 `^🏠` 静态 IP 与信息公告），同时在顶部保留 `🖥️ VPS` / `🏡 IP Proxy` 快捷跟随防风控/支付出口分裂。
+  - 升级 **`🔗 Relay`** 为可切换前置跳板组（`type: select`）：默认首位 **`⚡ Relay-Auto`**（原跨机场 `≤1x` 最低延迟自动测速池），支持随时手动切到 **`🖥️ VPS`** 用自建服务器做静态 IP 的前置跳板。
+  - 业务组（`🤖 AI`、`🌐 Google`、`📧 Foxmail`）选项统一精简为 `🖥️ VPS`、`🏡 IP Proxy`、`🏠 Residential`、`⚡ Proxy`。
+
+## 2026-12-10 16:10 UTC+8 · tun-metacubex-v4.js v4.0.5
+
+- 补齐 Croli 桌面端全套进程、服务域名及 Clerk 认证风控域名，解决 Croli SSO 登录回调与 Cloudflare/Clerk 验证出口不一致导致的白屏/登录失败：
+  - `AI_PROCESSES` 新增 `Croli.exe`、`croli-server.exe`、`croli-cli.exe`、`croli-mcp.exe`、`croli-computer-helper.exe`（走 `🤖 AI`）。
+  - `AI_SUFFIX_DOMAINS` 新增 `croli.net`（覆盖主站、`accounts.croli.net`、`clerk.croli.net` 等全量回调与 API 子域，走 `🤖 AI`）。
+  - `RESIDENTIAL_SUFFIX_DOMAINS` 新增 `clerk.com`、`clerk.accounts.dev`（覆盖 `*.client.protect.clerk.com` 等 Clerk 反机器人风控验证域名，与既有的 `challenges.cloudflare.com` 统一走 `🏠 Residential`）。
+
 ## 2026-12-10 00:02 UTC+8 · tun-metacubex-v4.js v4.0.4
 
 - 强化信息类/公告类/占位符节点隐藏过滤（`NODE_FILTER` 与 `RELAY_EXCLUDE`）：

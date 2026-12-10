@@ -1,5 +1,18 @@
 # Shadowrocket 更新日志
 
+## 2026-12-10 23:28 UTC+8 · cy.conf v6.24
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.0` 对齐，升级为三轨解耦 10 策略组架构：
+  - 独立拆分 **`🖥️ VPS`**（仅筛自建 VPS 节点）、**`🏡 IP Proxy`**（仅筛 `🏠` / Oxylabs / Webshare / ISP 静态代理）与 **`🏠 Residential`**（筛选机场订阅含 `住宅 / 家宽 / 家庭 / 原生` 的直出节点，排除 `🏠` 静态 IP）。
+  - 升级 **`🔗 Relay`** 为 `select,⚡ Relay-Auto,🖥️ VPS,PROXY`：静态 IP 代理链默认走 `⚡ Relay-Auto`（最快 `≤1x` 机场），也可切到 `🖥️ VPS` 用自建服务器做前置跳板。
+  - 业务组 `📧 Mail`、`🤖 AI`、`🌐 Google` 统一支持自由选择 `🖥️ VPS`、`🏡 IP Proxy`、`🏠 Residential`、`⚡ Proxy`。
+
+## 2026-12-10 16:10 UTC+8 · cy.conf v6.23
+
+- 与 `mihomo/tun-metacubex-v4.js v4.0.5` 对齐，补齐 Croli 及 Clerk 认证风控域名：
+  - `🤖 AI` 域名区新增 `croli.net`（覆盖 `accounts.croli.net`、`clerk.croli.net` 等全量服务与登录回调子域）。
+  - `🏠 Residential` 域名区新增 `clerk.com`、`clerk.accounts.dev`（覆盖 `*.client.protect.clerk.com` 防护脚本，与既有的 `challenges.cloudflare.com` 同走住宅出口）。
+
 ## 2026-12-10 00:02 UTC+8 · cy.conf v6.22
 
 - 与 `mihomo/tun-metacubex-v4.js v4.0.4` 对齐，同步扩充 `🚀 Auto`、`🏠 Residential`、`🔗 Relay` 的信息类/公告/续费及 `ㅤ`（U+3164）占位空行节点排除词。

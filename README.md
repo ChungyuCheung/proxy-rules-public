@@ -4,8 +4,8 @@
 
 | 配置 | 适用客户端 | 版本 | 下载与更新日志 |
 | --- | --- | --- | --- |
-| mihomo V4 TUN | Bettbox、Clash Verge Rev、FlClash | **v4.0.4** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v4.js) · [更新日志](mihomo/CHANGELOG.md) |
-| Shadowrocket 完整版 | Shadowrocket（iOS） | **v6.22** | [下载配置](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/Shadowrocket/cy.conf) · [更新日志](Shadowrocket/CHANGELOG.md) |
+| mihomo V4 TUN | Bettbox、Clash Verge Rev、FlClash | **v4.1.0** | [下载脚本](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/mihomo/tun-metacubex-v4.js) · [更新日志](mihomo/CHANGELOG.md) |
+| Shadowrocket 完整版 | Shadowrocket（iOS） | **v6.24** | [下载配置](https://raw.githubusercontent.com/ChungyuCheung/proxy-rules-public/main/Shadowrocket/cy.conf) · [更新日志](Shadowrocket/CHANGELOG.md) |
 
 ## mihomo V4 TUN
 
@@ -64,11 +64,14 @@ const RELAY_EXTRA_EXCLUDE = ""
 | --- | --- |
 | `⚡ Proxy` | 日常外网出口。默认首选 `🚀 Auto` 自动选线；需要固定单节点时，mihomo 可直接在组内手选，Shadowrocket 切 `PROXY` 跟随首页当前节点。 |
 | `🚀 Auto` | 日常上网自动测速组（每 30 分钟测速、`150ms` 防抖优先保稳，自动过滤到期/续费/公告/空行占位及住宅/VPS 节点），供 `⚡ Proxy` 默认选用。 |
-| `🤖 AI` | ChatGPT、Claude 等 AI 服务。需要住宅出口时选 `🏠 Residential`，也可使用组内其他可用出口。 |
-| `🌐 Google` | Google、YouTube、Gemini 等服务。如需与 AI 共用出口，手动选 `🤖 AI`。 |
-| `📧 Foxmail` / `📧 Mail` | mihomo 的邮件组为 `📧 Foxmail`，Shadowrocket 为 `📧 Mail`。可选 `⚡ Proxy` 或 `🏠 Residential`。 |
-| `🏠 Residential` | 在组内直接选择 VPS、静态 IP 或家宽节点。 |
-| `🔗 Relay` | 为静态住宅代理提供第一跳，按节点名筛选候选并自动测速。走住宅链时，第二跳的住宅节点决定访问站点所用的出口。 |
+| `🖥️ VPS` | 自建 VPS 独立分组，仅收自建服务器节点，绝不混入机场节点。 |
+| `🏡 IP Proxy` | 静态住宅 / ISP 代理组（`IP_PROXIES` 或 `🏠` 静态节点），自动绑定 `🔗 Relay` 前置跳板。 |
+| `🏠 Residential` | 机场家宽 / 住宅 / 原生节点直出组（自动筛选含住宅/家宽/家庭/原生的机场节点，mihomo 同时跨 `RELAY_URLS` 汇总并支持顶部快捷跟随 `🖥️ VPS` / `🏡 IP Proxy`）。 |
+| `🤖 AI` | ChatGPT、Claude 等 AI 服务。可自由选 `🖥️ VPS`、`🏡 IP Proxy`、`🏠 Residential` 或 `⚡ Proxy`。 |
+| `🌐 Google` | Google、YouTube、Gemini 等服务。默认跟随 `🤖 AI`，也可单独切换。 |
+| `📧 Foxmail` / `📧 Mail` | mihomo 的邮件组为 `📧 Foxmail`，Shadowrocket 为 `📧 Mail`。可自由选 `🖥️ VPS`、`🏡 IP Proxy`、`🏠 Residential` 或 `⚡ Proxy`。 |
+| `🔗 Relay` | 为静态住宅代理提供第一跳前置跳板：默认 `⚡ Relay-Auto` 自动选最快机场，也可手动切到 `🖥️ VPS` 用自建服务器做前置。 |
+| `⚡ Relay-Auto` | 跨机场前置跳板自动测速池（每 180s 自动在 `≤1x` 专线中选最低延迟节点）。 |
 
 ## 验证与排查
 

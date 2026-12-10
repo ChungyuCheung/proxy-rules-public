@@ -1,31 +1,36 @@
-// ===== mihomo/tun-metacubex-v4.js v4.0.4 | TUN 模式 + MetaCubeX .mrs 规则 + 静态住宅链式代理 + 跨平台免填 DNS & 本地自动合并（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-10 00:02 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.0 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-10 23:28 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
-//   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），运行 build-local-script.cmd / node build-local-script.mjs 自动生成 mihomo/tun-metacubex-v4.local.js 供 Windows / macOS 多端加载。
-// 核心解决痛点：当自建 VPS 故障、失联或流量耗尽时，业务组（AI / Foxmail / Google / Residential）仍可通过
-//   「本机 → 🔗 Relay（自动选最低延迟 ≤1x 节点，超时自动切换）→ 静态住宅 / ISP 代理 → 目标站点」正常访问，且目标站点看到的住宅落地 IP 恒定不变。
-// 链路说明：
-//   1) 机场中转链路：本机 → 🔗 Relay（url-test 自动测速容灾，支持 RELAY_URLS 跨机场订阅合并）→ 🏠 ISP-N → 目标服务
-//   2) 自建 VPS 链路：本机 → VPS_URLS 中的自建 VPS 节点 → 目标服务
-// 分组说明（共 7 个精简全英文策略组）：
-//   - ⚡ Proxy：日常上网主组（默认选中 🚀 Auto 自动最快节点，也可手动切换当前订阅机场节点；隔离自建 VPS、RELAY_URLS 与 🏠 住宅节点）
-//   - 📧 Foxmail：邮件组（含链式住宅节点、自建 VPS 节点、🏠 Residential、⚡ Proxy）
-//   - 🤖 AI：AI 业务组（同上；补充 Claude/MCP 专属域名、Anthropic IPv4 段及移动端进程）
-//   - 🌐 Google：Google/YouTube/Gemini 组（默认跟随 🤖 AI，可切 🏠 Residential、各住宅/VPS 节点或 ⚡ Proxy）
-//   - 🏠 Residential：专为风控/支付/人机验证（Stripe、Cloudflare 验证、hCaptcha、reCAPTCHA、Persona、Sift、Intercom、IPInfo 等）设立的住宅落地组
-//   - 🚀 Auto：日常上网自动测速最快节点组（type: url-test，每 1800 秒/30 分钟测速，150ms 防抖优先保稳；供 ⚡ Proxy 默认选用）
-//   - 🔗 Relay：静态住宅 / ISP 代理的前置加密中转自动组（type: url-test，每 180 秒自动选当前订阅与 RELAY_URLS 中台/日/新/美/韩 ≤1 倍率最低延迟节点，超时自动切换）
+//   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
+// 核心出口三轨解耦：
+//   1) 🖥️ VPS：自建 VPS 专属分组（仅收 VPS_URLS 与自建节点，1~3 台清爽独立）
+//   2) 🏡 IP Proxy：静态住宅 / ISP 链式代理组（收 IP_PROXIES，通过 🔗 Relay 前置跳板出站；🔗 Relay 可选 ⚡ Relay-Auto 最快机场或 🖥️ VPS 做前置）
+//   3) 🏠 Residential：机场家宽 / 住宅 / 原生节点直出组（自动汇总当前订阅 + RELAY_URLS 全部机场中含住宅/家宽/家庭/原生的节点，无需再套 IP 代理；顶部也支持快捷跟随 🖥️ VPS / 🏡 IP Proxy 防风控出口分裂）
+// 分组说明（共 10 个全英文策略组）：
+//   - ⚡ Proxy：日常上网主组（默认选中 🚀 Auto 自动选线，也可手动切换当前订阅机场节点；隔离自建 VPS、RELAY_URLS、🏠 静态 IP 与信息/空行节点）
+//   - 🚀 Auto：日常上网自动测速组（type: url-test，每 1800 秒/30 分钟测速，150ms 防抖优先保稳；供 ⚡ Proxy 默认选用）
+//   - 🖥️ VPS：自建 VPS 独立分组（收 VPS_URLS 全部节点及自建节点，绝不混入机场节点）
+//   - 🏡 IP Proxy：静态住宅 / ISP 代理组（收 IP_PROXIES，统一绑定 dialer-proxy: 🔗 Relay）
+//   - 🏠 Residential：机场家宽 / 住宅 / 原生直出组（汇总当前订阅 + RELAY_URLS 含住宅/家宽/家庭/原生的节点，同时承载 Stripe/Cloudflare 等风控验证流量，可选跟随 🖥️ VPS / 🏡 IP Proxy）
+//   - 📧 Foxmail：邮件组（可选 🖥️ VPS、🏡 IP Proxy、🏠 Residential、⚡ Proxy）
+//   - 🤖 AI：AI 业务组（同上；补充 Claude/MCP 专属域名、Anthropic IPv4 段及主流编程 Agent 进程）
+//   - 🌐 Google：Google/YouTube/Gemini 组（默认跟随 🤖 AI，可切 🖥️ VPS、🏡 IP Proxy、🏠 Residential 或 ⚡ Proxy）
+//   - 🔗 Relay：静态 IP 的前置跳板选择组（默认 ⚡ Relay-Auto 自动选最快机场，也可手动切 🖥️ VPS 用自建服务器做前置）
+//   - ⚡ Relay-Auto：跨机场前置跳板自动测速池（type: url-test，每 180 秒自动选当前订阅 + RELAY_URLS 中台/日/新/美/韩 ≤1 倍率最低延迟节点，超时自动切换）
 // 用法：Bettbox / Clash Verge Rev / FlClash 的「覆写/脚本」里用 raw 链接导入并挂到订阅；关闭「覆写 DNS」（FlClash 还要关「追加系统 DNS」）。需开启 TUN。
 // 隐私与同步安全：VPS_URLS、IP_PROXIES 与 RELAY_URLS 只在本机客户端脚本副本填写，仓库中保持为空 []（防同步到公开仓库泄露账密）。
 // 更新日志：CHANGELOG.md
 const PROXY = "⚡ Proxy"
 const AUTO = "🚀 Auto"
+const VPS = "🖥️ VPS"
+const IP_PROXY = "🏡 IP Proxy"
 const MAIL = "📧 Foxmail"
 const AI = "🤖 AI"
 const GOOGLE = "🌐 Google"
 const RESIDENTIAL = "🏠 Residential"
 const RELAY = "🔗 Relay"
+const RELAY_AUTO = "⚡ Relay-Auto"
 
 // ==================== 仅在本机填写（切勿提交到仓库）====================
 // 1) 自建 VPS 订阅链接（Clash/mihomo 格式），逐行粘贴到下面数组，一行一条，行尾保留英文逗号。
@@ -70,6 +75,10 @@ const MRS_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/met
 
 const NODE_FILTER =
     "(?i)(到期|剩余|剩餘|已用|过期|過期|有效期|长期有效|長期有效|永久有效|官网|官網|官方|短地址|最新地址|地址发布|续费|續費|续订|續訂|订阅|訂閱|套餐|重置|流量|距离|距離|网址|網址|客服|防失联|失联|失聯|故障|维护|維護|更新|提醒|通知|公告|使用前|无法使用|無法使用|重新导入|重新導入|请切换|請切換|卡顿|卡頓|稳定性|穩定性|普通节点|普通節點|不保证|不保證|周期|週期|测速|測速|延迟|延遲|无脑|無腦|群组|群組|频道|頻道|教程|优惠|優惠|返利|邀请|邀請|充值|购买|購買|expire|traffic|remaining|reset|renew|notice|update|website|ㅤ)"
+
+// 🏠 Residential 机场家宽/住宅/原生节点筛选正则（跨当前订阅 + RELAY_URLS 汇总筛选，自动排除信息节点与 🏠 静态 IP 代理本身）
+const RESIDENTIAL_FILTER =
+    "(?i)(住宅|家宽|家寬|家庭|原生|Residential|Homeport|\\bISP\\b)"
 
 // Windows 移动热点默认网段（ICS 固定网关 192.168.137.1/24）：从 TUN 路由层排除，防止开启 strict-route 时拦截手机 DHCP 获取 IP 与热点通信
 const TUN_ROUTE_EXCLUDE_CIDRS = [
@@ -116,6 +125,11 @@ const AI_PROCESSES = [
     "Alma.exe",
     "alma-server.exe",
     "alma.exe",
+    "Croli.exe",
+    "croli-server.exe",
+    "croli-cli.exe",
+    "croli-mcp.exe",
+    "croli-computer-helper.exe",
     "Herdr.exe",
     "herdr.exe",
     "T3 Code (Beta).exe",
@@ -232,6 +246,7 @@ const AI_SUFFIX_DOMAINS = [
     "githubcopilot.com",
     // 编程 Agent、多 Agent 编排工作台与 AI 原生 IDE
     "alma.now",
+    "croli.net",
     "herdr.dev",
     "yansu.app",
     "t3.codes",
@@ -362,6 +377,8 @@ const RESIDENTIAL_SUFFIX_DOMAINS = [
     "withpersona.com",
     "hcaptcha.com",
     "challenges.cloudflare.com",
+    "clerk.com",
+    "clerk.accounts.dev",
     "recaptcha.net",
     "siftscience.com",
     "intercom.io",
@@ -885,7 +902,7 @@ function cyParseIpProxies(list) {
     return out
 }
 
-// 重建业务选择组与链式住宅代理组（MAIL / AI / GOOGLE / 🏠 Residential / 🔗 Relay）
+// 重建业务选择组与三轨出口组（🖥️ VPS / 🏡 IP Proxy / 🏠 Residential / 🔗 Relay + ⚡ Relay-Auto）
 function cyVpsSelectors(config) {
     const ipProxies = cyParseIpProxies(typeof IP_PROXIES !== "undefined" ? IP_PROXIES : [])
     const ipProxyNames = ipProxies.map(p => p.name)
@@ -895,13 +912,11 @@ function cyVpsSelectors(config) {
     }
 
     const extra = typeof VPS_EXTRA_FILTER === "string" && VPS_EXTRA_FILTER.trim() !== "" ? "|" + VPS_EXTRA_FILTER.trim() : ""
-    const pattern = "NovixLink|Oxylabs|ISP|Webshare|^XUI-Direct$|^(WARP|VPNGate|Direct)-(Reality|Hy2)$" + extra
+    const vpsPattern = "NovixLink|^Novix-|RackNerd|^XUI-Direct$|^(WARP|VPNGate|Direct)-(Reality|Hy2)$" + extra
+    const ipInlinePattern = "Oxylabs|Webshare"
     const excluded = new RegExp(NODE_FILTER.replace("(?i)", ""), "i")
-    const names = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && new RegExp(pattern, "i").test(p.name) && !excluded.test(p.name)).map(p => p.name))]
-    // 仅「🏠 Residential」额外纳入当前订阅中名称含住宅/家宽/家庭的节点（排除信息节点与稳定性公告，不混入机房原生 IP）
-    const residentialPattern = /住宅|家宽|家寬|家庭/i
-    const residentialExcluded = /稳定性|穩定性|普通节点|普通節點/i
-    const residentialNames = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && !names.includes(p.name) && residentialPattern.test(p.name) && !excluded.test(p.name) && !residentialExcluded.test(p.name)).map(p => p.name))]
+    const vpsInlineNames = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && new RegExp(vpsPattern, "i").test(p.name) && !excluded.test(p.name)).map(p => p.name))]
+    const ipInlineNames = [...new Set((config.proxies || []).filter(p => p && !ipProxyNames.includes(p.name) && !vpsInlineNames.includes(p.name) && new RegExp(ipInlinePattern, "i").test(p.name) && !excluded.test(p.name)).map(p => p.name))]
 
     const vpsProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-vps(-\d+)?$/.test(k))
     const relayProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-relay-\d+$/.test(k))
@@ -911,6 +926,7 @@ function cyVpsSelectors(config) {
     const otherProviders = allProviders.filter(k => !vpsProviderNames.includes(k) && !relayProviderNames.includes(k))
     const hasCustomProviders = vpsProviders.length > 0 || relayProviders.length > 0
     const mainExclude = ipProxyNames.length ? NODE_FILTER.replace("(?i)(", "(?i)(^🏠|") : NODE_FILTER
+    const residentialExclude = NODE_FILTER.replace("(?i)(", "(?i)(^🏠|^🔗|")
 
     config["proxy-groups"] = (config["proxy-groups"] || []).map(g => {
         if (!g || g.name !== PROXY) return g
@@ -924,7 +940,7 @@ function cyVpsSelectors(config) {
         return next
     })
 
-    const pool = { ...(vpsProviderNames.length ? { use: vpsProviderNames } : {}), "exclude-filter": NODE_FILTER, "empty-fallback": "REJECT" }
+    const vpsPool = { ...(vpsProviderNames.length ? { use: vpsProviderNames } : {}), "exclude-filter": NODE_FILTER, "empty-fallback": "REJECT" }
     const relayUse = [...otherProviders, ...relayProviders]
     const relayPool = hasCustomProviders
         ? { "include-all-proxies": true, ...(relayUse.length ? { use: relayUse } : {}) }
@@ -940,11 +956,8 @@ function cyVpsSelectors(config) {
         ? { "include-all-proxies": true, ...(otherProviders.length ? { use: otherProviders } : {}) }
         : { "include-all": true }
 
-    config["proxy-groups"] = config["proxy-groups"].filter(g => ![MAIL, AI, GOOGLE, RESIDENTIAL, AUTO, RELAY].includes(g.name)).concat([
-        { name: MAIL, type: "select", ...pool, proxies: [...ipProxyNames, ...names, RESIDENTIAL, PROXY] },
-        { name: AI, type: "select", ...pool, proxies: [...ipProxyNames, ...names, RESIDENTIAL, PROXY] },
-        { name: GOOGLE, type: "select", ...pool, proxies: [AI, RESIDENTIAL, ...ipProxyNames, ...names, PROXY] },
-        { name: RESIDENTIAL, type: "select", ...pool, proxies: [...ipProxyNames, ...names, ...residentialNames, PROXY] },
+    const managedGroups = [VPS, IP_PROXY, RESIDENTIAL, MAIL, AI, GOOGLE, AUTO, RELAY, RELAY_AUTO]
+    config["proxy-groups"] = config["proxy-groups"].filter(g => !managedGroups.includes(g.name)).concat([
         {
             name: AUTO,
             type: "url-test",
@@ -955,8 +968,26 @@ function cyVpsSelectors(config) {
             ...mainPool,
             "exclude-filter": mainExclude,
         },
+        // 🖥️ VPS：自建 VPS 独立分组（收 VPS_URLS 与内联自建节点，绝不混入机场节点）
+        { name: VPS, type: "select", ...vpsPool, proxies: [...vpsInlineNames, PROXY] },
+        // 🏡 IP Proxy：静态住宅 / ISP 链式代理组（绑定 dialer-proxy: 🔗 Relay）
+        { name: IP_PROXY, type: "select", proxies: [...ipProxyNames, ...ipInlineNames, VPS, PROXY] },
+        // 🏠 Residential：机场家宽/住宅/原生直出组（跨当前订阅 + RELAY_URLS 汇总筛选；顶部可快捷跟随 🖥️ VPS / 🏡 IP Proxy 防风控分裂）
         {
-            name: RELAY,
+            name: RESIDENTIAL,
+            type: "select",
+            ...relayPool,
+            filter: RESIDENTIAL_FILTER,
+            "exclude-filter": residentialExclude,
+            proxies: [VPS, IP_PROXY, PROXY],
+        },
+        { name: MAIL, type: "select", proxies: [VPS, IP_PROXY, RESIDENTIAL, PROXY] },
+        { name: AI, type: "select", proxies: [VPS, IP_PROXY, RESIDENTIAL, PROXY] },
+        { name: GOOGLE, type: "select", proxies: [AI, VPS, IP_PROXY, RESIDENTIAL, PROXY] },
+        // 🔗 Relay：静态 IP 前置跳板（默认 ⚡ Relay-Auto 最快机场，也可切 🖥️ VPS 用自建服务器做前置）
+        { name: RELAY, type: "select", proxies: [RELAY_AUTO, VPS, PROXY] },
+        {
+            name: RELAY_AUTO,
             type: "url-test",
             url: "https://www.gstatic.com/generate_204",
             interval: 180,
