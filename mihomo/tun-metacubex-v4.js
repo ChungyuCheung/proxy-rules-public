@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.0 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-10 23:28 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.1 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-14 09:36 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -91,10 +91,9 @@ const CUSTOM_RULES = [
     'DOMAIN-SUFFIX,oxylabs.io,' + PROXY,
 ]
 
-// Anthropic IPv6 拒绝（防 IPv6 绕过 🏠 Residential 触发 Claude 风控封号）
+// Anthropic IPv6 拒绝（整段 /32 覆盖原两个 /48 子段，防 IPv6 绕过触发 Claude 风控封号）
 const ANTHROPIC_IPV6_REJECT_RULES = [
-    "IP-CIDR6,2607:6bc0::/48,REJECT,no-resolve",
-    "IP-CIDR6,2607:6bc0:11::/48,REJECT,no-resolve",
+    "IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve",
 ]
 
 // play.googleapis.com：拒绝 language_server.exe / agy.exe 进程访问
@@ -219,7 +218,12 @@ const AI_SUFFIX_DOMAINS = [
     "chat.com",
     "ant.dev",
     "anthropic.com",
+    "anthropic.com.cdn.cloudflare.net",
+    "anthropic.auth0.com",
     "anthropic.team",
+    "anthropic-com.ghost.io",
+    "servd-anthropic-website.b-cdn.net",
+    "browser-intake-us5-datadoghq.com",
     "antspace.dev",
     "chatbotclaude.com",
     "clau.de",
@@ -363,9 +367,11 @@ const AI_SUFFIX_DOMAINS = [
     "exaone.ai",
 ]
 
-// Anthropic IPv4 地址段，含官方公布的 153.61.224.0/22 入站地址。
+// Anthropic IPv4 地址段（含 AS399358 官方入站网段与托管所用的 GCP 网段；均带 no-resolve 不影响域名分流）。
 const AI_IP_CIDRS = [
+    "34.8.0.0/16",
     "160.79.104.0/21",
+    "153.61.208.0/20",
     "153.61.224.0/22",
 ]
 
@@ -375,6 +381,7 @@ const RESIDENTIAL_SUFFIX_DOMAINS = [
     "stripe.network",
     "stripecdn.com",
     "withpersona.com",
+    "yoti.com",
     "hcaptcha.com",
     "challenges.cloudflare.com",
     "clerk.com",
@@ -383,6 +390,8 @@ const RESIDENTIAL_SUFFIX_DOMAINS = [
     "siftscience.com",
     "intercom.io",
     "intercomcdn.com",
+    "intercomassets.com",
+    "intercom-messenger.com",
     "webshare.io",
     "ipinfo.io",
 ]

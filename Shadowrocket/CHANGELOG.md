@@ -1,5 +1,12 @@
 # Shadowrocket 更新日志
 
+## 2026-12-14 09:36 UTC+8 · cy.conf v6.25
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.1` 对齐，补齐 Claude / Anthropic 全套防风控分流规则：
+  - `🤖 AI` 新增 `anthropic.com.cdn.cloudflare.net`、`anthropic.auth0.com`、`servd-anthropic-website.b-cdn.net`、`anthropic-com.ghost.io`、`browser-intake-us5-datadoghq.com`，并补齐 IPv4 网段 `34.8.0.0/16`、`153.61.208.0/20`（均带 `no-resolve`，保留既有 `160.79.104.0/21`、`153.61.224.0/22` 与 `IP-ASN,399358`）。
+  - Anthropic IPv6 拒绝规则由原两个 `/48` 升级为完整 `IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve`。
+  - `🏠 Residential` 补齐 `yoti.com`（与 `withpersona.com` 同类 KYC 验证）；`⚡ Proxy` 2.06 节补齐 `intercomassets.com`、`intercom-messenger.com`。
+
 ## 2026-12-10 23:28 UTC+8 · cy.conf v6.24
 
 - 与 `mihomo/tun-metacubex-v4.js v4.1.0` 对齐，升级为三轨解耦 10 策略组架构：

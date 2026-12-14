@@ -1,5 +1,13 @@
 # mihomo 更新日志
 
+## 2026-12-14 09:36 UTC+8 · tun-metacubex-v4.js v4.1.1
+
+- 补齐 Claude / Anthropic 全套防风控分流规则，保留精细分流边界避免误伤外网常规站点：
+  - `AI_SUFFIX_DOMAINS` 新增 Claude 专属域：`anthropic.com.cdn.cloudflare.net`、`anthropic.auth0.com`、`servd-anthropic-website.b-cdn.net`、`anthropic-com.ghost.io` 及 Claude 网页端 US5 遥测域 `browser-intake-us5-datadoghq.com`（普通 US1 的 `browser-intake-datadoghq.com` 仍走 `⚡ Proxy`）。
+  - `AI_IP_CIDRS` 补齐 `34.8.0.0/16` 与 `153.61.208.0/20`（均带 `no-resolve`，与既有的 `160.79.104.0/21`、`153.61.224.0/22` 覆盖 Anthropic AS399358 及托管 IPv4 段，无需桌面端额外依赖 `GeoLite2-ASN.mmdb`）。
+  - `ANTHROPIC_IPV6_REJECT_RULES` 将原两个 `/48` 子段升级为完整 `IP-CIDR6,2607:6bc0::/32,REJECT,no-resolve`，彻底阻断 Anthropic 全段 IPv6 绕行。
+  - `RESIDENTIAL_SUFFIX_DOMAINS` 补齐 `yoti.com`（同类 KYC 身份验证）及 `intercomassets.com`、`intercom-messenger.com`（补全 Intercom 静态资源域）。
+
 ## 2026-12-10 23:28 UTC+8 · tun-metacubex-v4.js v4.1.0
 
 - 出口策略组全面升级为三轨解耦架构（共 10 个全英文策略组），清晰分离自建 VPS、静态 IP 代理链与机场家宽/原生直出：
