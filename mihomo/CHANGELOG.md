@@ -1,5 +1,12 @@
 # mihomo 更新日志
 
+## 2026-12-17 17:16 UTC+8 · tun-metacubex-v4.js v4.1.2
+
+- 修复 Foxmail 在 TUN + Fake-IP 下 iCloud 与国内邮箱频繁出现 4 秒 `TLSv1.3` 握手超时（`SSL errorCode: 5` / 正文加载失败）的问题：
+  - 新增 `CY_ICLOUD_MAIL_DOMAINS`（`mail.me.com`、`icloud.com`），与 `CY_CN_MAIL_DOMAINS` 合并为 `CY_DIRECT_MAIL_DOMAINS`，置于 `Foxmail.exe` 进程规则之前直连，避免 iCloud 邮箱被 `📧 Foxmail` 规则截胡；Gmail 仍保持走 `📧 Foxmail`。
+  - `nameserver-policy` 为 `+.mail.me.com` 与 `+.icloud.com` 补齐国内加密 DoH 解析。
+  - `dns.fake-ip-filter` 纳入全部 `CY_DIRECT_MAIL_DOMAINS`（含国内邮箱与 iCloud 邮箱，不纳入 Gmail），彻底消除 Foxmail 长期缓存 `198.18.x.x` 假地址导致的连接失效与握手超时。
+
 ## 2026-12-14 09:36 UTC+8 · tun-metacubex-v4.js v4.1.1
 
 - 补齐 Claude / Anthropic 全套防风控分流规则，保留精细分流边界避免误伤外网常规站点：

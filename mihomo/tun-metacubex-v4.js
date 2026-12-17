@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.1 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-14 09:36 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.2 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-17 17:16 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -1038,8 +1038,10 @@ const CY_FOREIGN_DOH = ["https://8.8.8.8/dns-query", "https://1.1.1.1/dns-query"
 const CY_NODE_DOH = ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]
 const CY_MAIL = "📧 Foxmail"
 const CY_AI = "🤖 AI"
-// 国内邮箱服务器直连（置于 Foxmail 进程规则之前，保证 88.com 等国内邮箱直接连接）；Gmail 仍走 Foxmail 组
+// 国内邮箱与 iCloud 邮箱服务器直连（置于 Foxmail 进程规则之前，避免被 Foxmail 组截胡）；Gmail 仍走 Foxmail 组
 const CY_CN_MAIL_DOMAINS = ["88.com", "email.cn", "qq.com", "foxmail.com", "exmail.qq.com", "163.com", "126.com", "yeah.net", "188.com", "netease.com", "qiye.163.com", "sina.com", "sina.cn", "sohu.com", "139.com", "189.cn", "wo.cn", "aliyun.com", "mxhichina.com", "qiye.aliyun.com", "263.net", "21cn.com", "tom.com"]
+const CY_ICLOUD_MAIL_DOMAINS = ["mail.me.com", "icloud.com"]
+const CY_DIRECT_MAIL_DOMAINS = [...CY_CN_MAIL_DOMAINS, ...CY_ICLOUD_MAIL_DOMAINS]
 
 // 在原代理规则的位置阻断 QUIC，并拒绝因节点不支持 UDP 而跳过的连接。
 // 不前置全局 UDP 拒绝：先命中的公司/国内/内网 DIRECT 仍保持直连。
@@ -1102,7 +1104,7 @@ function cyHarden20261103(config) {
             }
         }
         const hasFox = head.concat(rules).some((r) => typeof r === "string" && /PROCESS-NAME,Foxmail\.exe/.test(r))
-        const block = [...cyCo, ...(hasFox ? CY_CN_MAIL_DOMAINS : [])].map((d) => "DOMAIN-SUFFIX," + d + ",DIRECT")
+        const block = [...cyCo, ...(hasFox ? CY_DIRECT_MAIL_DOMAINS : [])].map((d) => "DOMAIN-SUFFIX," + d + ",DIRECT")
         const uniq = block.filter((r, i) => block.indexOf(r) === i)
         rules = rules.filter((r) => uniq.indexOf(r) < 0)
         head.splice(head.indexOf(CY_VPS_IP_RULE) + 1 + CY_RACKNERD_IP_RULES.length + CY_AIRPORT_IP_RULES.length, 0, ...uniq)
@@ -1149,11 +1151,13 @@ function cyHarden20261103(config) {
     } else {
         policy["geosite:cn"] = CY_NODE_DOH.slice()
     }
-    for (const d of CY_CN_MAIL_DOMAINS) policy["+." + d] = CY_NODE_DOH.slice()
+    for (const d of CY_DIRECT_MAIL_DOMAINS) policy["+." + d] = CY_NODE_DOH.slice()
     dns["nameserver-policy"] = policy
 
     const filter = Array.isArray(dns["fake-ip-filter"]) ? dns["fake-ip-filter"].slice() : []
-    for (const item of [...intranet.filter(Boolean).map((d) => "+." + d), "+.lan", "+.local", "+.home.arpa", "localhost"]) {
+    // 公司/局域网及直连邮箱域名排除 fake-ip，避免 Foxmail 长期缓存 198.18.x.x 假地址导致 4 秒 TLSv1.3 握手超时
+    const directMailFilter = CY_DIRECT_MAIL_DOMAINS.map((d) => "+." + d)
+    for (const item of [...intranet.filter(Boolean).map((d) => "+." + d), ...directMailFilter, "+.lan", "+.local", "+.home.arpa", "localhost"]) {
         if (!filter.includes(item)) filter.push(item)
     }
     dns["fake-ip-filter"] = filter
