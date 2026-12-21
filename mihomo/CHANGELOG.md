@@ -1,5 +1,12 @@
 # mihomo 更新日志
 
+## 2026-12-21 10:45 UTC+8 · tun-metacubex-v4.js v4.1.3
+
+- 补齐 MailX 邮箱客户端与 Meta Muse（Windows Microsoft Store 版）进程及专属域名分流规则：
+  - `MAIL_PROCESSES` 新增 `mailx-desktop.exe`、`mailx-mcp.exe`：与 Foxmail 一致，公司 / 国内 / iCloud 邮箱优先直连且排除 `fake-ip`，Gmail（含 OAuth 登录）与其他海外邮箱统一归口 `📧 Foxmail`。
+  - `AI_PROCESSES` 新增 Meta Muse（`Facebook.Muse`）全部自有进程：`Muse.Root.exe`、`Muse.ChromeHost.exe`、`Muse.FileWorker.exe`（归口 `🤖 AI`）。
+  - `AI_EXACT_DOMAINS` 新增 Meta Muse WebView2 认证与专用服务域：`auth.meta.com`、`od.auth.meta.com`、`accountscenter.meta.com`、`meta.graph.meta.com`、`shortwave.facebook.com`（配合既有 `meta.ai` 覆盖 `agent/api/rupload.meta.ai`，防止 WebView2 登录与 API 出口分裂，同时不误伤常规 `www.facebook.com` / `www.meta.com` 浏览）。
+
 ## 2026-12-17 17:16 UTC+8 · tun-metacubex-v4.js v4.1.2
 
 - 修复 Foxmail 在 TUN + Fake-IP 下 iCloud 与国内邮箱频繁出现 4 秒 `TLSv1.3` 握手超时（`SSL errorCode: 5` / 正文加载失败）的问题：

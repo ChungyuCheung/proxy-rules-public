@@ -1,5 +1,10 @@
 # Shadowrocket 更新日志
 
+## 2026-12-21 10:45 UTC+8 · cy.conf v6.26
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.3` 对齐，补齐 Meta Muse / Meta AI 登录认证与专用服务域名：
+  - `🤖 AI` 新增 `auth.meta.com`、`od.auth.meta.com`、`accountscenter.meta.com`、`meta.graph.meta.com`、`shortwave.facebook.com`（与既有 `meta.ai` 同口，防登录认证与 API 出口分裂，不误伤常规 `facebook.com` / `meta.com` 浏览）。
+
 ## 2026-12-14 09:36 UTC+8 · cy.conf v6.25
 
 - 与 `mihomo/tun-metacubex-v4.js v4.1.1` 对齐，补齐 Claude / Anthropic 全套防风控分流规则：

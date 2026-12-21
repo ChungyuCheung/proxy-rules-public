@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.2 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-17 17:16 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.3 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-21 10:45 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -102,8 +102,8 @@ const PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES = [
     "AND,((DOMAIN,play.googleapis.com),(PROCESS-NAME,agy.exe)),REJECT",
 ]
 
-// Foxmail 进程与 Gmail 收发信服务器，固定走 MAIL 组
-const MAIL_PROCESSES = ["Foxmail.exe"]
+// Foxmail / MailX 进程与 Gmail 收发信服务器，固定走 MAIL 组
+const MAIL_PROCESSES = ["Foxmail.exe", "mailx-desktop.exe", "mailx-mcp.exe"]
 const MAIL_EXACT_DOMAINS = ["imap.gmail.com", "smtp.gmail.com", "pop.gmail.com"]
 const MAIL_SUFFIX_DOMAINS = ["googlemail.com"]
 
@@ -120,6 +120,10 @@ const AI_PROCESSES = [
     "copilot.exe",
     "Grok Bot.exe",
     "Perplexity.exe",
+    // Meta Muse（Microsoft Store: Facebook.Muse）
+    "Muse.Root.exe",
+    "Muse.ChromeHost.exe",
+    "Muse.FileWorker.exe",
     // 并行多 Agent 编排工作台与桌面 Agent 宿主
     "Alma.exe",
     "alma-server.exe",
@@ -205,6 +209,12 @@ const AI_EXACT_DOMAINS = [
     "copilot.microsoft.com",
     "copilot-proxy.githubusercontent.com",
     "alma-relay.yetoneful.workers.dev",
+    // Meta Muse / Meta AI 登录认证与专用 API 域（防 WebView2 出口分裂，不误伤常规 facebook.com / meta.com 浏览）
+    "auth.meta.com",
+    "od.auth.meta.com",
+    "accountscenter.meta.com",
+    "meta.graph.meta.com",
+    "shortwave.facebook.com",
 ]
 
 const AI_SUFFIX_DOMAINS = [
