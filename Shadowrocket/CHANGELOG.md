@@ -1,5 +1,11 @@
 # Shadowrocket 更新日志
 
+## 2026-12-22 16:30 UTC+8 · cy.conf v6.27
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.4` 对齐，PayPal 生态域名统一固定走 `🖥️ VPS`：
+  - 新增 `# 0.15)` 规则区块，置于 `DOMAIN-SUFFIX,cn,DIRECT` 之前，涵盖 40 个 PayPal 核心域名、`paypal.cn`、`py.pl`、常用地区域及旗下支付网关（Braintree、Venmo、Xoom、Hyperwallet、Zettle/iZettle）；移除 `# 1)` 中原指向 `⚡ Proxy` 的 3 条旧 PayPal 规则。
+  - iOS Shadowrocket 不支持按进程名/Bundle ID 匹配，App 流量通过完整域名后缀列表覆盖锁定至 `🖥️ VPS`。
+
 ## 2026-12-21 10:45 UTC+8 · cy.conf v6.26
 
 - 与 `mihomo/tun-metacubex-v4.js v4.1.3` 对齐，补齐 Meta Muse / Meta AI 登录认证与专用服务域名：

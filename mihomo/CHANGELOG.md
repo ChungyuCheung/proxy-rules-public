@@ -1,5 +1,12 @@
 # mihomo 更新日志
 
+## 2026-12-22 16:30 UTC+8 · tun-metacubex-v4.js v4.1.4
+
+- 新增 PayPal 生态域名与 App 进程分流规则，统一固定走 `🖥️ VPS` 并纳入 UDP/QUIC 泄漏防护：
+  - `PAYPAL_PROCESSES` 新增 `com.paypal.android.p2pmobile`、`com.paypal.merchant.client`、`com.paypal.here`、`com.venmo`、`com.xoom.android.app`、`com.zettle.android`。
+  - `PAYPAL_SUFFIX_DOMAINS` 新增 40 个 PayPal 核心域名、地区域（`hk/sg/tw/uk/de/fr/jp/ca/au`）、`paypal.cn` 及旗下支付网关（Braintree、Venmo、Xoom、Hyperwallet、Zettle/iZettle），置于直连 `cn` 与广告拦截 `reject` 规则之前。
+  - `cyProtectProxyRules` 补齐 `VPS` 策略组，阻断 PayPal 的 QUIC（UDP 443）并在节点不支持 UDP 时拒绝回落 `DIRECT`。
+
 ## 2026-12-21 10:45 UTC+8 · tun-metacubex-v4.js v4.1.3
 
 - 补齐 MailX 邮箱客户端与 Meta Muse（Windows Microsoft Store 版）进程及专属域名分流规则：

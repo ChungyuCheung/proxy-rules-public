@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.3 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-21 10:45 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.4 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-22 16:30 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -191,6 +191,60 @@ const AI_PROCESSES = [
 // 住宅落地组专属进程（Google 钱包风控）
 const RESIDENTIAL_PROCESSES = [
     "com.google.android.apps.walletnfcrel",
+]
+
+// PayPal 生态 App 进程/包名（Android / 桌面端）：固定走 🖥️ VPS
+const PAYPAL_PROCESSES = [
+    "com.paypal.android.p2pmobile",
+    "com.paypal.merchant.client",
+    "com.paypal.here",
+    "com.venmo",
+    "com.xoom.android.app",
+    "com.zettle.android",
+]
+
+// PayPal 生态域名与支付网关后缀：固定走 🖥️ VPS（置于直连 cn 与广告拦截 reject 之前）
+const PAYPAL_SUFFIX_DOMAINS = [
+    "paypal.com",
+    "paypalobjects.com",
+    "paypal.me",
+    "paypal.cn",
+    "py.pl",
+    "paypal-communication.com",
+    "paypal-community.com",
+    "paypal-corp.com",
+    "paypal-credit.com",
+    "paypal-mktg.com",
+    "paypal-notify.com",
+    "paypal-portal.com",
+    "paypal-prepaid.com",
+    "paypal-rewards.com",
+    "paypal-search.com",
+    "paypal-shopping.com",
+    "paypal-status.com",
+    "paypal-support.com",
+    "paypal-techsupport.com",
+    "paypalhere.com",
+    "paypalgivingfund.org",
+    "paypalinc.com",
+    "paypalsdk.com",
+    "paypal.com.hk",
+    "paypal.com.sg",
+    "paypal.com.tw",
+    "paypal.co.uk",
+    "paypal.de",
+    "paypal.fr",
+    "paypal.jp",
+    "paypal.ca",
+    "paypal.com.au",
+    "braintree-api.com",
+    "braintreegateway.com",
+    "braintreepayments.com",
+    "venmo.com",
+    "xoom.com",
+    "hyperwallet.com",
+    "zettle.com",
+    "izettle.com",
 ]
 
 // Claude 第三方入口精确匹配，优先于 Google 规则集和通用第三方分流。
@@ -764,10 +818,11 @@ function main(config) {
         ...PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES,
 
         googleQuicRule(),
-        // 独立应用进程优先匹配（Google / AI / Residential）
+        // 独立应用进程优先匹配（Google / AI / Residential / PayPal）
         ...GOOGLE_PROCESSES.map(p => `PROCESS-NAME,${p},${GOOGLE}`),
         ...AI_PROCESSES.map(p => `PROCESS-NAME,${p},${AI}`),
         ...RESIDENTIAL_PROCESSES.map(p => `PROCESS-NAME,${p},${RESIDENTIAL}`),
+        ...PAYPAL_PROCESSES.map(p => `PROCESS-NAME,${p},${VPS}`),
 
         // Foxmail 与 Gmail 收发信服务器走 MAIL 组（置于其他规则之前）
         ...MAIL_PROCESSES.map(p => `AND,((PROCESS-NAME,${p}),(NOT,((GEOIP,CN,no-resolve)))),${MAIL}`),
@@ -778,6 +833,7 @@ function main(config) {
         WEBRTC_STUN_TURN_PORTS + ',REJECT',
 
         ...CUSTOM_RULES,
+        ...toSuffixRules(PAYPAL_SUFFIX_DOMAINS, VPS),
 
         ...toSuffixRules(IP_CHECK_DOMAINS, PROXY),
         ...toSuffixRules(COMPANY_DOMAINS, "DIRECT"),
@@ -1056,7 +1112,7 @@ const CY_DIRECT_MAIL_DOMAINS = [...CY_CN_MAIL_DOMAINS, ...CY_ICLOUD_MAIL_DOMAINS
 // 在原代理规则的位置阻断 QUIC，并拒绝因节点不支持 UDP 而跳过的连接。
 // 不前置全局 UDP 拒绝：先命中的公司/国内/内网 DIRECT 仍保持直连。
 function cyProtectProxyRules(rules) {
-    const policies = [PROXY, CY_MAIL, CY_AI, GOOGLE, RESIDENTIAL]
+    const policies = [PROXY, VPS, CY_MAIL, CY_AI, GOOGLE, RESIDENTIAL]
     const guarded = []
     for (const rule of rules) {
         const parts = rule.split(",")
