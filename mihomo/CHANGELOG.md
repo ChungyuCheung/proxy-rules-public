@@ -1,5 +1,11 @@
 # mihomo 更新日志
 
+## 2026-12-23 14:10 UTC+8 · tun-metacubex-v4.js v4.1.5
+
+- 新增 Today AI（`today.ai`）生态域名与应用进程分流规则，统一归口 `🤖 AI`：
+  - `AI_PROCESSES` 新增桌面客户端进程 `Today.exe`、`today.exe`、`Today AI.exe`、`Today`（覆盖 Windows / macOS）及移动端包名 `ai.today.android.app`、`com.huihe.today`。
+  - `AI_SUFFIX_DOMAINS` 新增 `today.ai`（覆盖主站及 `api/auth/artifacts/releases/link/assets/staging/*.preview.today.ai` 全量子域）、`todayai.dev`、`todayai.cn`、`mytoday.cn`（置于 `.cn` 直连与广告拦截之前）。
+
 ## 2026-12-22 16:30 UTC+8 · tun-metacubex-v4.js v4.1.4
 
 - 新增 PayPal 生态域名与 App 进程分流规则，统一固定走 `🖥️ VPS` 并纳入 UDP/QUIC 泄漏防护：

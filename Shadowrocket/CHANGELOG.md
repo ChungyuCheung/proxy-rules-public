@@ -1,5 +1,11 @@
 # Shadowrocket 更新日志
 
+## 2026-12-23 14:10 UTC+8 · cy.conf v6.28
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.5` 对齐，新增 Today AI（`today.ai`）生态域名分流至 `🤖 AI`：
+  - 新增 `# 0.16)` 区块（置于 `DOMAIN-SUFFIX,cn,DIRECT` 之前），收录 `todayai.cn`、`mytoday.cn`，避免 `.cn` 关联域名被提前直连截胡。
+  - `# 2)` AI 规则区新增 `today.ai`、`todayai.dev`（iOS 端不支持按 Bundle ID `ai.today.ios.app` 匹配，由完整域名后缀覆盖）。
+
 ## 2026-12-22 16:30 UTC+8 · cy.conf v6.27
 
 - 与 `mihomo/tun-metacubex-v4.js v4.1.4` 对齐，PayPal 生态域名统一固定走 `🖥️ VPS`：

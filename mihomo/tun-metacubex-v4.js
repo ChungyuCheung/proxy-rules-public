@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.4 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-22 16:30 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.5 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-23 14:10 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -120,6 +120,11 @@ const AI_PROCESSES = [
     "copilot.exe",
     "Grok Bot.exe",
     "Perplexity.exe",
+    // Today AI 桌面客户端（Windows / macOS）
+    "Today.exe",
+    "today.exe",
+    "Today AI.exe",
+    "Today",
     // Meta Muse（Microsoft Store: Facebook.Muse）
     "Muse.Root.exe",
     "Muse.ChromeHost.exe",
@@ -186,6 +191,8 @@ const AI_PROCESSES = [
     // 移动端包名
     "com.anthropic.claude",
     "com.openai.chatgpt",
+    "ai.today.android.app",
+    "com.huihe.today",
 ]
 
 // 住宅落地组专属进程（Google 钱包风控）
@@ -429,6 +436,11 @@ const AI_SUFFIX_DOMAINS = [
     "amber.de",
     "ambersearch.de",
     "exaone.ai",
+    // Today AI（主域、开发域及关联 .cn 静态/下载/制品域）
+    "today.ai",
+    "todayai.dev",
+    "todayai.cn",
+    "mytoday.cn",
 ]
 
 // Anthropic IPv4 地址段（含 AS399358 官方入站网段与托管所用的 GCP 网段；均带 no-resolve 不影响域名分流）。
