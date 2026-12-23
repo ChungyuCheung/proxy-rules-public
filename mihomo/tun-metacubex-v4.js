@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.5 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-23 14:10 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.6 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-23 16:40 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -52,6 +52,8 @@ const IP_PROXIES = [
     // "US 美国 Oxylabs|disp.oxylabs.io:8001:user-your_name:your_pass",
     // "198.51.100.10:6321:your_user:your_pass",
 ]
+// URNode 动态住宅家宽节点池（每 5 分钟自动同步：直连进 🏠 Residential，经 🔗 Relay 中转落地进 🏡 IP Proxy；仓库保持为空 ""）
+const URNODE_NODES_URL = ""
 
 // 3) 跨机场前置中转订阅池（Clash/mihomo 格式，可选）：
 //    可填入多个主力/备用机场订阅链接，节点仅汇入 🔗 Relay 参与最低延迟自动选择与跨机场故障切换，
@@ -713,10 +715,44 @@ function main(config) {
     const vpsProviderNames = vpsUrls.map((_, i) => "my-vps-" + (i + 1))
     const relayUrls = Array.isArray(RELAY_URLS) ? RELAY_URLS.filter(u => typeof u === "string" && u.trim() !== "").map(u => u.trim()) : []
     const relayProviderNames = relayUrls.map((_, i) => "my-relay-" + (i + 1))
-    const customProvidersOn = vpsUrls.length > 0 || relayUrls.length > 0
+    const urnodeOn = typeof URNODE_NODES_URL === "string" && URNODE_NODES_URL.trim() !== ""
+    const urnodeProviders = urnodeOn ? ["my-urnode-direct", "my-urnode-relay"] : []
+    const customProvidersOn = vpsUrls.length > 0 || relayUrls.length > 0 || urnodeOn
     if (customProvidersOn) {
         if (!config["proxy-providers"] || typeof config["proxy-providers"] !== "object" || Array.isArray(config["proxy-providers"])) {
             config["proxy-providers"] = {}
+        }
+        if (urnodeOn) {
+            const urnBase = URNODE_NODES_URL.trim()
+            const sep = urnBase.includes("?") ? "&" : "?"
+            config["proxy-providers"]["my-urnode-direct"] = {
+                type: "http",
+                url: urnBase + sep + "mode=direct",
+                interval: 300,
+                "exclude-filter": "中转|~",
+                path: "./providers/my-urnode-direct.yaml",
+                "health-check": {
+                    enable: true,
+                    url: "https://www.gstatic.com/generate_204",
+                    interval: 300,
+                },
+            }
+            config["proxy-providers"]["my-urnode-relay"] = {
+                type: "http",
+                url: urnBase + sep + "mode=relay",
+                interval: 300,
+                "exclude-filter": "中转|~",
+                override: {
+                    "dialer-proxy": RELAY,
+                    "additional-suffix": " ·经Relay中转",
+                },
+                path: "./providers/my-urnode-relay.yaml",
+                "health-check": {
+                    enable: true,
+                    url: "https://www.gstatic.com/generate_204",
+                    interval: 300,
+                },
+            }
         }
         vpsUrls.forEach((url, i) => {
             config["proxy-providers"][vpsProviderNames[i]] = {
@@ -750,7 +786,7 @@ function main(config) {
     }
 
     const otherProviders = Object.keys(config["proxy-providers"] || {}).filter(
-        n => !vpsProviderNames.includes(n) && !relayProviderNames.includes(n)
+        n => !vpsProviderNames.includes(n) && !relayProviderNames.includes(n) && !urnodeProviders.includes(n)
     )
 
     config["proxy-groups"] = [
@@ -1007,11 +1043,14 @@ function cyVpsSelectors(config) {
 
     const vpsProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-vps(-\d+)?$/.test(k))
     const relayProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-relay-\d+$/.test(k))
+    const urnodeProviderNames = Object.keys(config["proxy-providers"] || {}).filter(k => /^my-urnode-(direct|relay)$/.test(k))
+    const hasUrnodeDirect = urnodeProviderNames.includes("my-urnode-direct")
+    const hasUrnodeRelay = urnodeProviderNames.includes("my-urnode-relay")
     const allProviders = Object.keys(config["proxy-providers"] || {})
     const vpsProviders = allProviders.filter(k => vpsProviderNames.includes(k))
     const relayProviders = allProviders.filter(k => relayProviderNames.includes(k))
-    const otherProviders = allProviders.filter(k => !vpsProviderNames.includes(k) && !relayProviderNames.includes(k))
-    const hasCustomProviders = vpsProviders.length > 0 || relayProviders.length > 0
+    const otherProviders = allProviders.filter(k => !vpsProviderNames.includes(k) && !relayProviderNames.includes(k) && !urnodeProviderNames.includes(k))
+    const hasCustomProviders = vpsProviders.length > 0 || relayProviders.length > 0 || urnodeProviderNames.length > 0
     const mainExclude = ipProxyNames.length ? NODE_FILTER.replace("(?i)(", "(?i)(^🏠|") : NODE_FILTER
     const residentialExclude = NODE_FILTER.replace("(?i)(", "(?i)(^🏠|^🔗|")
 
@@ -1057,13 +1096,14 @@ function cyVpsSelectors(config) {
         },
         // 🖥️ VPS：自建 VPS 独立分组（收 VPS_URLS 与内联自建节点，绝不混入机场节点）
         { name: VPS, type: "select", ...vpsPool, proxies: [...vpsInlineNames, PROXY] },
-        // 🏡 IP Proxy：静态住宅 / ISP 链式代理组（绑定 dialer-proxy: 🔗 Relay）
-        { name: IP_PROXY, type: "select", proxies: [...ipProxyNames, ...ipInlineNames, VPS, PROXY] },
-        // 🏠 Residential：机场家宽/住宅/原生直出组（跨当前订阅 + RELAY_URLS 汇总筛选；顶部可快捷跟随 🖥️ VPS / 🏡 IP Proxy 防风控分裂）
+        // 🏡 IP Proxy：静态住宅 / ISP 链式代理组（绑定 dialer-proxy: 🔗 Relay；自动汇入 URNode 经 Relay 中转落地）
+        { name: IP_PROXY, type: "select", ...(hasUrnodeRelay ? { use: ["my-urnode-relay"] } : {}), proxies: [...ipProxyNames, ...ipInlineNames, VPS, PROXY] },
+        // 🏠 Residential：机场家宽/住宅/原生直出组（跨当前订阅 + RELAY_URLS + URNode 直连家宽汇总筛选；顶部可快捷跟随 🖥️ VPS / 🏡 IP Proxy 防风控分裂）
         {
             name: RESIDENTIAL,
             type: "select",
             ...relayPool,
+            ...(hasUrnodeDirect ? { use: [...(relayPool.use || []), "my-urnode-direct"] } : {}),
             filter: RESIDENTIAL_FILTER,
             "exclude-filter": residentialExclude,
             proxies: [VPS, IP_PROXY, PROXY],

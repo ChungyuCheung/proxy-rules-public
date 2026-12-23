@@ -1,5 +1,13 @@
 # mihomo 更新日志
 
+## 2026-12-23 16:40 UTC+8 · tun-metacubex-v4.js v4.1.6
+
+- 新增 URNode 动态住宅家宽节点池接入支持（`URNODE_NODES_URL`，仓库模板保持清空 `""`，私有链接维护于本地 `mihomo/local-secrets.json`）：
+  - 填写 `URNODE_NODES_URL` 后自动创建两条 5 分钟（`interval: 300`）自动同步的 `proxy-providers`（按 `?mode=direct` / `?mode=relay` 区分 URL，避免 Bettbox 按 URL 哈希缓存撞车，并直连拉取避免启动循环依赖）：
+    - `my-urnode-direct`：自动汇入 `🏠 Residential`（家宽直出，过滤 `中转|~` 副本）。
+    - `my-urnode-relay`：通过 `override` 统一绑定 `dialer-proxy: 🔗 Relay` 并追加 ` ·经Relay中转` 后缀，自动汇入 `🏡 IP Proxy`（复用 `🔗 Relay` 跨机场最快跳板或 `🖥️ VPS` 中转落地）。
+  - 同步升级 `scripts/build-local-script.mjs` 支持 `URNODE_NODES_URL` 提取与注入，并在 `--sync-bettbox` 时自动清理 Bettbox `relay/cache-*.key` 与 `cache-*.json` 编译缓存，避免旧缓存导致改完脚本不生效。
+
 ## 2026-12-23 14:10 UTC+8 · tun-metacubex-v4.js v4.1.5
 
 - 新增 Today AI（`today.ai`）生态域名与应用进程分流规则，统一归口 `🤖 AI`：
