@@ -1,5 +1,5 @@
-// ===== mihomo/tun-metacubex-v4.js v4.1.6 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
-// 最后更新：2026-12-23 16:40 UTC+8
+// ===== mihomo/tun-metacubex-v4.js v4.1.7 | TUN 模式 + MetaCubeX .mrs 规则 + VPS/静态IP/机场家宽三轨解耦 + 跨平台免填 DNS（mihomo 覆写脚本·第四代）=====
+// 最后更新：2026-12-25 17:25 UTC+8
 // 第四代（V4）：在第三代（静态住宅链式代理与 🔗 Relay 跨机场容灾）基础上，升级为跨平台（Windows / macOS）免手填 DNS 解耦 + 本地私密配置自动合并工作流。
 //   - DNS 解耦：国内公网与 direct-nameserver 走阿里/腾讯 DoH，规避 macOS TUN 下 system DNS 读空；仅公司/局域网保留 system（direct-nameserver-follow-policy: true），家里/公司自动切换；自动补齐 tun.auto-route 与 tun.dns-hijack。
 //   - 免重复粘贴（推荐）：私有参数统一维护在本地 mihomo/local-secrets.json（.gitignore 忽略），双击 scripts/build-local-script.cmd 自动生成 mihomo/tun-metacubex-v4.local.js 并同步本机 Bettbox。
@@ -12,9 +12,9 @@
 //   - 🚀 Auto：日常上网自动测速组（type: url-test，每 1800 秒/30 分钟测速，150ms 防抖优先保稳；供 ⚡ Proxy 默认选用）
 //   - 🖥️ VPS：自建 VPS 独立分组（收 VPS_URLS 全部节点及自建节点，绝不混入机场节点）
 //   - 🏡 IP Proxy：静态住宅 / ISP 代理组（收 IP_PROXIES，统一绑定 dialer-proxy: 🔗 Relay）
-//   - 🏠 Residential：机场家宽 / 住宅 / 原生直出组（汇总当前订阅 + RELAY_URLS 含住宅/家宽/家庭/原生的节点，同时承载 Stripe/Cloudflare 等风控验证流量，可选跟随 🖥️ VPS / 🏡 IP Proxy）
+//   - 🏠 Residential：机场家宽 / 住宅 / 原生直出轨道（汇总当前订阅 + RELAY_URLS 含住宅/家宽/家庭/原生的节点，供 🤖 AI / 📧 Foxmail / 🌐 Google 选用）
 //   - 📧 Foxmail：邮件组（可选 🖥️ VPS、🏡 IP Proxy、🏠 Residential、⚡ Proxy）
-//   - 🤖 AI：AI 业务组（同上；补充 Claude/MCP 专属域名、Anthropic IPv4 段及主流编程 Agent 进程）
+//   - 🤖 AI：核心业务锚点（统一承接 AI 服务、Stripe/Link 支付、人机/KYC/风控验证及主流编程 Agent 进程，可选 🖥️ VPS、🏡 IP Proxy、🏠 Residential、⚡ Proxy）
 //   - 🌐 Google：Google/YouTube/Gemini 组（默认跟随 🤖 AI，可切 🖥️ VPS、🏡 IP Proxy、🏠 Residential 或 ⚡ Proxy）
 //   - 🔗 Relay：静态 IP 的前置跳板选择组（默认 ⚡ Relay-Auto 自动选最快机场，也可手动切 🖥️ VPS 用自建服务器做前置）
 //   - ⚡ Relay-Auto：跨机场前置跳板自动测速池（type: url-test，每 180 秒自动选当前订阅 + RELAY_URLS 中台/日/新/美/韩 ≤1 倍率最低延迟节点，超时自动切换）
@@ -197,9 +197,10 @@ const AI_PROCESSES = [
     "com.huihe.today",
 ]
 
-// 住宅落地组专属进程（Google 钱包风控）
-const RESIDENTIAL_PROCESSES = [
+// 支付与风控专属进程（Google 钱包与 Stripe Link：与 🤖 AI 共用同一出口防风控分裂）
+const PAYMENT_RISK_PROCESSES = [
     "com.google.android.apps.walletnfcrel",
+    "com.stripe.link.android",
 ]
 
 // PayPal 生态 App 进程/包名（Android / 桌面端）：固定走 🖥️ VPS
@@ -453,30 +454,33 @@ const AI_IP_CIDRS = [
     "153.61.224.0/22",
 ]
 
-// 风控、支付、人机验证、客服与指纹检测域名：统一走「🏠 Residential」（置于广告拦截 reject 之前，防止验证域名被拦截导致封号）
-const RESIDENTIAL_SUFFIX_DOMAINS = [
+// 核心支付、强人机验证与指纹检测域名：统一归口「🤖 AI」，确保与 AI 服务严格共用同一出口防风控分裂（置于广告拦截 reject 之前；与 Shadowrocket cy.conf 100% 一致）
+const PAYMENT_RISK_SUFFIX_DOMAINS = [
     "stripe.com",
     "stripe.network",
     "stripecdn.com",
+    "link.com",
+    "link.co",
+    "onelink.com",
     "withpersona.com",
     "yoti.com",
     "hcaptcha.com",
     "challenges.cloudflare.com",
+    "recaptcha.net",
     "clerk.com",
     "clerk.accounts.dev",
-    "recaptcha.net",
     "siftscience.com",
-    "intercom.io",
-    "intercomcdn.com",
-    "intercomassets.com",
-    "intercom-messenger.com",
     "webshare.io",
     "ipinfo.io",
 ]
 
-// 纯遥测/统计域名：被大量外网网站嵌入，走两跳住宅链会明显拖慢页面加载（v3.0.2 起改走主代理「⚡ Proxy」）。
-// 仍置于广告拦截 reject 之前，防止开启广告拦截后脚本被拦破坏页面。
+// 通用外网内嵌组件与遥测/统计域名：走主代理「⚡ Proxy」，避免拖慢普通页面首屏（Claude 专用的 2 个 intercom 入口已在上方精确走 🤖 AI）。
+// 仍置于广告拦截 reject 之前，防止开启广告拦截后脚本被拦破坏页面；与 Shadowrocket cy.conf 100% 一致。
 const TELEMETRY_SUFFIX_DOMAINS = [
+    "intercom.io",
+    "intercomcdn.com",
+    "intercomassets.com",
+    "intercom-messenger.com",
     "sentry.io",
     "datadoghq.com",
     "browser-intake-datadoghq.com",
@@ -866,10 +870,10 @@ function main(config) {
         ...PLAY_GOOGLEAPIS_PROCESS_REJECT_RULES,
 
         googleQuicRule(),
-        // 独立应用进程优先匹配（Google / AI / Residential / PayPal）
+        // 独立应用进程优先匹配（Google / AI / 支付风控同 AI 出口 / PayPal）
         ...GOOGLE_PROCESSES.map(p => `PROCESS-NAME,${p},${GOOGLE}`),
         ...AI_PROCESSES.map(p => `PROCESS-NAME,${p},${AI}`),
-        ...RESIDENTIAL_PROCESSES.map(p => `PROCESS-NAME,${p},${RESIDENTIAL}`),
+        ...PAYMENT_RISK_PROCESSES.map(p => `PROCESS-NAME,${p},${AI}`),
         ...PAYPAL_PROCESSES.map(p => `PROCESS-NAME,${p},${VPS}`),
 
         // Foxmail 与 Gmail 收发信服务器走 MAIL 组（置于其他规则之前）
@@ -904,7 +908,7 @@ function main(config) {
         ...toSuffixRules(AI_SUFFIX_DOMAINS, AI),
         "RULE-SET,ai," + AI,
         ...AI_IP_CIDRS.map(c => "IP-CIDR," + c + "," + AI + ",no-resolve"),
-        ...toSuffixRules(RESIDENTIAL_SUFFIX_DOMAINS, RESIDENTIAL),
+        ...toSuffixRules(PAYMENT_RISK_SUFFIX_DOMAINS, AI),
         ...toSuffixRules(TELEMETRY_SUFFIX_DOMAINS, PROXY),
         "DOMAIN-SUFFIX,discord.com," + PROXY,
         "DOMAIN-SUFFIX,discordapp.com," + PROXY,

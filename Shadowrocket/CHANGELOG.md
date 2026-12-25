@@ -1,5 +1,11 @@
 # Shadowrocket 更新日志
 
+## 2026-12-25 17:25 UTC+8 · cy.conf v6.29
+
+- 与 `mihomo/tun-metacubex-v4.js v4.1.7` 实现 100% 规则对齐，确立 **`🤖 AI` 为唯一核心业务锚点**，彻底修复 Stripe Link App 打不开与 AI/支付/人机验证出口分裂问题：
+  - `# 2.05)` 全套核心支付、人机验证、KYC 与指纹检测域名（`stripe.com`、`stripe.network`、`stripecdn.com`、新增 Stripe Link 实测域 `link.com`、`link.co`、`onelink.com`、以及 `withpersona.com`、`yoti.com`、`hcaptcha.com`、`challenges.cloudflare.com`、`recaptcha.net`、`clerk.com`、`clerk.accounts.dev`、`siftscience.com`、`webshare.io`、`ipinfo.io`）统一归口 **`🤖 AI`**。
+  - `🏠 Residential` 回归纯粹的「机场家宽 / 住宅 / 原生」直出轨道（保持清爽 10 组结构）；用户只需在 `🤖 AI` 选定 `🖥️ VPS`、`🏡 IP Proxy`、`🏠 Residential` 或 `⚡ Proxy`，AI、Google（默认跟 AI）、Stripe Link 支付与全部人机/风控验证即自动共用同一出口，彻底消除订阅无家宽节点时断网的问题。
+
 ## 2026-12-23 14:10 UTC+8 · cy.conf v6.28
 
 - 与 `mihomo/tun-metacubex-v4.js v4.1.5` 对齐，新增 Today AI（`today.ai`）生态域名分流至 `🤖 AI`：

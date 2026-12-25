@@ -1,5 +1,13 @@
 # mihomo 更新日志
 
+## 2026-12-25 17:25 UTC+8 · tun-metacubex-v4.js v4.1.7
+
+- 与 `Shadowrocket/cy.conf v6.29` 实现 100% 规则对齐，全套支付与人机/KYC/风控验证统一归口 **`🤖 AI`** 与 AI 服务严格共用同一出口（防止切换 AI 出口时支付/验证仍留在 `🏠 Residential` 造成出口分裂）：
+  - `PAYMENT_RISK_PROCESSES`（原 `RESIDENTIAL_PROCESSES`）归口 `🤖 AI`，并新增 Stripe Link 实测 Android 包名 `com.stripe.link.android`（核验自 `https://link.com/.well-known/assetlinks.json`），与 Google 钱包 `com.google.android.apps.walletnfcrel` 共用 `🤖 AI` 出口。
+  - `PAYMENT_RISK_SUFFIX_DOMAINS`（原 `RESIDENTIAL_SUFFIX_DOMAINS`）归口 `🤖 AI`，补齐 Stripe Link 实测域名 `link.com`、`link.co`、`onelink.com`（核验自 `app.link.com` CSP 与 AASA，不误伤 AppsFlyer `onelink.me`），统一涵盖 Stripe / Link / Persona / Yoti / hCaptcha / Cloudflare 验证 / reCAPTCHA / Clerk / Sift / Webshare / IPInfo。
+  - 通用外网内嵌的 `intercom.io`、`intercomcdn.com`、`intercomassets.com`、`intercom-messenger.com` 与 Shadowrocket 对齐迁至 `TELEMETRY_SUFFIX_DOMAINS`（走 `⚡ Proxy`，Claude 专用的 2 个 `intercom.io` 入口继续在上方精确走 `🤖 AI`）。
+  - `🏠 Residential` 回归纯粹的机场家宽/住宅/原生/URNode 直出轨道，需走家宽时在 `🤖 AI` 中选中 `🏠 Residential` 即可全链路同步切换。
+
 ## 2026-12-23 16:40 UTC+8 · tun-metacubex-v4.js v4.1.6
 
 - 新增 URNode 动态住宅家宽节点池接入支持（`URNODE_NODES_URL`，仓库模板保持清空 `""`，私有链接维护于本地 `mihomo/local-secrets.json`）：
